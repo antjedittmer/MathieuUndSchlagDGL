@@ -183,6 +183,13 @@ for Auswahl = 7
             nAdd     = n * 2*pi / T;
             nAddVec  = [-nAdd*ones(1,nPairs), nAdd*ones(1,nPairs)];  % 1 x AnzGl
 
+            if Blatt == 4
+                nAddVec(1) = nAddVec(1)- 1;
+                nAddVec(Blatt) = nAddVec(Blatt)+1;
+                nAddVec(Blatt+1) = nAddVec(Blatt+1)-1;
+                nAddVec(2*Blatt) = nAddVec(2*Blatt)+1;
+            end
+
             ImagEigSortN = [Eig.ImagCorrectedNeg, Eig.ImagCorrected] + nAddVec;
 
             CharEx(idx,:)     = [Eig.Real, Eig.Imag, Eig.ImagSort, ImagEigSortN, ...
@@ -289,6 +296,7 @@ for Auswahl = 7
         'Location','northeastoutside');
 
     ax2(2) = nexttile;
+    if Blatt ~= 4
     plot(mu_vec, CharExIm1Cor,   '-',   'Color', cl(1,:), 'LineWidth', 1.5); hold on;
     plot(mu_vec, CharExIm2Cor,   '-',   'Color', cl(2,:), 'LineWidth', 1.5);
     plot(mu_vec, CharExIm(:,1),  'k--', 'LineWidth', 1);
@@ -298,6 +306,15 @@ for Auswahl = 7
     legend('Im(Exp1) cor', sprintf('Im(Exp%d) cor', Blatt), ...
         'Im(Exp1) raw',  sprintf('Im(Exp%d) raw', Blatt), ...
         'Location','northeastoutside');
+    else
+    plot(mu_vec, CharExIm(:,1:Blatt),  '-' ,'LineWidth', 1.5); hold on;
+    plot(mu_vec, CharExIm(:,Blatt+1:b1), ':', 'LineWidth', 1.5);
+    grid on;
+    xlabel('Advance ratio \mu (-)'); ylabel('Imaginary part (-)');
+    legend('Im(Exp1) cor', sprintf('Im(Exp%d) cor', Blatt), ...
+        'Im(Exp1) raw',  sprintf('Im(Exp%d) raw', Blatt), ...
+        'Location','northeastoutside');
+    end
 
     linkaxes(ax2,'x');
 
