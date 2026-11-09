@@ -35,6 +35,12 @@ close all;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %% Model and integration settings
+mainFigDir ='figDir';
+if exist(mainFigDir,'dir') ~= 7,mkdir(mainFigDir); end
+
+figDir =fullfile(mainFigDir,'figDirBiggers');
+if exist(figDir,'dir') ~= 7,mkdir(figDir); end
+
 
 Blatt = 1;
 
@@ -67,82 +73,93 @@ options = odeset( ...
 % Numerical tolerance for calling a multiplier real.
 imagTolerance = 1e-6;
 
-%% One common figure
+%% Calculate or load Biggers chart
 
+% One common figure
 figure('Color','w','Position',[100 100 1150 550]);
 
 for iNu = 1:numel(nuList)
 
-    nu0 = nuList(iNu);
+    filenameBiggers = ....
+        strrep(sprintf('biggers_nu%2.1f',...
+        nuList(iNu)),'.','dot');
+    fullfileBiggers = fullfile(figDir, [filenameBiggers,'.mat']);
 
-    % regionCode:
-    % 0 = ordinary: complex-conjugate multipliers
-    % 1 = critical: positive-real multipliers
-    % 2 = critical: negative-real multipliers
-    regionCode = zeros(nGamma,nMu);
+    if exist(fullfileBiggers,'file') == 2
+        load(fullfileBiggers)
+    else
 
-    % Discriminant of monodromy characteristic polynomial.
-    % Positive: two real multipliers; negative: complex pair.
-    discMap = zeros(nGamma,nMu);
+        nu0 = nuList(iNu);
 
-    % Largest real part of characteristic exponent, diagnostic only.
-    sigmaMap = zeros(nGamma,nMu);
+        % regionCode:
+        % 0 = ordinary: complex-conjugate multipliers
+        % 1 = critical: positive-real multipliers
+        % 2 = critical: negative-real multipliers
+        regionCode = zeros(nGamma,nMu);
 
-    tic;
+        % Discriminant of monodromy characteristic polynomial.
+        % Positive: two real multipliers; negative: complex pair.
+        discMap = zeros(nGamma,nMu);
 
-    for iG = 1:nGamma
+        % Largest real part of characteristic exponent, diagnostic only.
+        sigmaMap = zeros(nGamma,nMu);
 
-        gamma = gammaVec(iG);
+        tic;
 
-        for iM = 1:nMu
+        for iG = 1:nGamma
 
-            mu_param = muVec(iM);
+            gamma = gammaVec(iG);
 
-            % Build the monodromy matrix with the same independent-column
-            % procedure as in BerechnungSchlagDGL.m.
-            Monodromie = zeros(2,2);
-            Diagonal = eye(2);
+            for iM = 1:nMu
 
-            for k = 1:2
-                sol = ode45( ...
-                    @(psi,x) SchlagDGL( ...
+                mu_param = muVec(iM);
+
+                % Build the monodromy matrix with the same independent-column
+                % procedure as in BerechnungSchlagDGL.m.
+                Monodromie = zeros(2,2);
+                Diagonal = eye(2);
+
+                for k = 1:2
+                    sol = ode45( ...
+                        @(psi,x) SchlagDGL( ...
                         psi,x,gamma,d2,d3,d4, ...
                         mu_param,ebeta,nu0,Blatt), ...
-                    [t0,T],Diagonal(:,k),options);
+                        [t0,T],Diagonal(:,k),options);
 
-                Monodromie(:,k) = deval(sol,T);
-            end
+                    Monodromie(:,k) = deval(sol,T);
+                end
 
-            % Floquet multipliers.
-            charMult = eig(Monodromie);
+                % Floquet multipliers.
+                charMult = eig(Monodromie);
 
-            % Floquet characteristic exponents.
-            charExp = log(charMult)/T;
-            sigmaMap(iG,iM) = max(real(charExp));
+                % Floquet characteristic exponents.
+                charExp = log(charMult)/T;
+                sigmaMap(iG,iM) = max(real(charExp));
 
-            % Discriminant: determines whether the multiplier pair is real.
-            discValue = real(trace(Monodromie)^2 - 4*det(Monodromie));
-            discMap(iG,iM) = discValue;
+                % Discriminant: determines whether the multiplier pair is real.
+                discValue = real(trace(Monodromie)^2 - 4*det(Monodromie));
+                discMap(iG,iM) = discValue;
 
-            isRealPair = abs(imag(charMult(1))) < imagTolerance && ...
-                         abs(imag(charMult(2))) < imagTolerance;
+                isRealPair = abs(imag(charMult(1))) < imagTolerance && ...
+                    abs(imag(charMult(2))) < imagTolerance;
 
-            if isRealPair
-                % In a real/split region, the multipliers normally have the
-                % same sign because det(Phi(T)) > 0 for this ODE.
-                if mean(real(charMult)) >= 0
-                    regionCode(iG,iM) = 1;
-                else
-                    regionCode(iG,iM) = 2;
+                if isRealPair
+                    % In a real/split region, the multipliers normally have the
+                    % same sign because det(Phi(T)) > 0 for this ODE.
+                    if mean(real(charMult)) >= 0
+                        regionCode(iG,iM) = 1;
+                    else
+                        regionCode(iG,iM) = 2;
+                    end
                 end
             end
         end
+
+        save(fullfileBiggers)
+        fprintf('nu0 = %.2f: %.1f seconds\n',nu0,toc);
     end
 
-    fprintf('nu0 = %.2f: %.1f seconds\n',nu0,toc);
-
     %% Plot
-
     subplot(1,2,iNu);
     hold on;
 
@@ -215,7 +232,7 @@ end
 annotation('textbox',[0.30 0.01 0.42 0.06], ...
     'String', ...
     {'white: complex-conjugate multipliers (ordinary)', ...
-     'blue: positive-real multipliers (0/rev modulo 1); orange: negative-real multipliers (1/2-rev modulo 1)'}, ...
+    'blue: positive-real multipliers (0/rev modulo 1); orange: negative-real multipliers (1/2-rev modulo 1)'}, ...
     'EdgeColor','none', ...
     'HorizontalAlignment','center', ...
     'FontSize',9);
@@ -224,3 +241,7 @@ sgtitle({ ...
     'Flapwise blade ODE: Biggers-style Floquet critical-region map', ...
     'Black curves: numerical boundary where Floquet multipliers coalesce'}, ...
     'FontWeight','bold');
+
+filenameSVG = sprintf('biggers_1stnu%2.1f_lastnu%2.1f',nuList(1),nuList(end));
+fullFilenameSVG = fullfile(figDir, [filenameBiggers,'.svg']);
+print(gcf,fullFilenameSVG,'-dsvg');
