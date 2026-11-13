@@ -29,7 +29,7 @@ AuswahlInfo = {
     };
 
 
-for Auswahl = 3
+for Auswahl = 7
 
     %% Reset
     clearvars -except AuswahlInfo SW t0 T plotAll excelDir figDir Auswahl loadMat
@@ -40,7 +40,7 @@ for Auswahl = 3
     AnzGl  = Blatt * 2;
     b1     = AnzGl;
     nPairs = Blatt;
-    konstant = 1;
+    konstant = 0;
 
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     %% Parameter laden
