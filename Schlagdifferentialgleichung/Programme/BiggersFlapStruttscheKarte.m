@@ -245,3 +245,5 @@ sgtitle({ ...
 filenameSVG = sprintf('biggers_1stnu%2.1f_lastnu%2.1f',nuList(1),nuList(end));
 fullFilenameSVG = fullfile(figDir, [filenameBiggers,'.svg']);
 print(gcf,fullFilenameSVG,'-dsvg');
+
+

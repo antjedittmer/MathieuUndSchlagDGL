@@ -138,6 +138,12 @@ elseif Blatt == 5
           0,0,-1,0,0,0,0,0,0,0;
           0,0,0,-1,0,0,0,0,0,0;
           0,0,0,0,-1,0,0,0,0,0];
+elseif Blatt==1
+    error('Not implemented here. Run MBC_periodic_linear instead.')%todo:handle this more gracefully
+
+else
+
+    error('Ungültiger Wert für Blatt: %d. Erwartet werden 3, 4 oder 5.', Blatt);
 end
 
 
