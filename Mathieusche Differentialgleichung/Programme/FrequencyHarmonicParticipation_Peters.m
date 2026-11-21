@@ -18,7 +18,7 @@ if ~isdir(fDirPeters) %#ok<ISDIR>
 end
 
 % Plotting style selection
-useTextNo = 0;
+useTextNo = 1;
 K = 'ColoredLines';
 % K = 'BlackLines';
 useK = strcmp(K,'BlackLines');
@@ -119,7 +119,7 @@ for w = w_values
     N_FFT = 4096;    % Number of points for accurate FFT computation (power of 2)
     N_eps = 400;     % Number of epsilon steps for continuation
     eps_vals_harm = linspace(0, eps_end, N_eps); % Same range as Part 1
-    % Harmonics to track: n=-3..+3.
+    % Harmonics to track: n=-4..+4.
     m_range_harm = m_range;
     % Color map for plotting
     colors = lines(length(m_range_harm));
@@ -148,7 +148,11 @@ for w = w_values
         eta = log(Lambda) / T;
 
         % --- Mode Tracking (Continuation) ---
-        [~, mode_idx] = min(abs(eta - eta_mode_prev));
+        if abs(w - 0.5) < 1e-6
+            [~, mode_idx] = max(imag(eta)); % Avoids degenerate root-switching at w = 0.5[cite: 2]
+        else
+            [~, mode_idx] = min(abs(eta - eta_mode_prev));
+        end
         eta_mode = eta(mode_idx);
         v_mode = V(:, mode_idx);
         eta_mode_prev = eta_mode; % Update for the next continuation step
@@ -255,7 +259,7 @@ for w = w_values
         % --- RIGHT-SIDE LABELS (Secondary Instability Boundaries) ---
         if abs(w - 0.3) < 0.001
             x_lab = 4.0;
-        elseif abs(w - 0.7) < 0.001
+        elseif abs(w - 0.7) < 0.001 || abs(w - 0.5) < 0.001
             x_lab = 3.0;
         else
             x_lab = [];
@@ -325,6 +329,15 @@ for w = w_values
             text(ax2, 4.5,  0.30, '[+0]',    'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
             text(ax2, 4.0,  0.07, '[-3/+3]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
             text(ax2, 4.0,  0.15, '[-2/+2]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+        elseif abs(w - 0.5) < 1e-6
+            % Labels for w = 0.5
+            text(ax2, 0.35, 0.45, '[-1/+0]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+            text(ax2, 1.0,  0.15, '[-2/+1]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+            text(ax2, 1.5,  0.07, '[-3/+2]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+            text(ax2, 2.8,  0.30, '[-1/+1]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+            text(ax2, 2.6,  0.23, '[+0]',    'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+            text(ax2, 3.0,  0.07, '[-3/+3]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+            text(ax2, 3.0,  0.15, '[-2/+2]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
         elseif abs(w - 0.7) < 1e-6
             % Labels for w = 0.7
             text(ax2, 0.25, 0.8,  '[-1]',    'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
@@ -354,6 +367,6 @@ for w = w_values
     p1(4) = 0.90 - p1(2);
     set(ax1,'Position',p1);
 
-    % Print to Png file
+    % Print to SVG file
     print(pngfile, '-dsvg')
 end
