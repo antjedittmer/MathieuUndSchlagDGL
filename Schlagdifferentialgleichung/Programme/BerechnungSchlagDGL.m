@@ -3,7 +3,7 @@ clc; clear variables; close all;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Initialisierung
 
-SW     = 0.5;
+SW     = 0.1;
 t0     = 0.0;
 T      = 2*pi;
 plotAll = 0;
@@ -29,7 +29,7 @@ AuswahlInfo = {
     };
 
 
-for Auswahl = 7
+for Auswahl = 3
 
     %% Reset
     clearvars -except AuswahlInfo SW t0 T plotAll excelDir figDir Auswahl loadMat
@@ -57,7 +57,7 @@ for Auswahl = 7
     nu0   = Par(20, Auswahl);
 
     MuMin = 0;
-    MuMax = 3;
+    MuMax = 10;
     mu_paramVec = MuMin:SW:MuMax;
     nMu   = length(mu_paramVec);
 
