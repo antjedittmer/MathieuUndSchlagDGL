@@ -38,7 +38,13 @@ benchmark_summary = zeros(length(w_values), 6);
 % =========================================================================
 % --- Outer Loop over w_values ---
 % =========================================================================
-for w_idx = 1:length(w_values)
+% k = 1:eps_no %
+
+eta_H_cell = cell(eps_no,length(w_values));
+H_cell = cell(eps_no,length(w_values));
+m_hill_k = nan(eps_no,length(w_values));
+
+for w_idx = 1 %:length(w_values)
     w    = w_values(w_idx);
     w_sq = w^2;
     fprintf('=================================================================\n');
@@ -76,6 +82,8 @@ for w_idx = 1:length(w_values)
     t_fft(end)   = [];
     freq_indices = (-N_FFT/2 : N_FFT/2 - 1);
     fft_freqs    = freq_indices / T;
+
+
 
     for k = 1:eps_no
         eps_val = eps_vals(k);
@@ -170,13 +178,21 @@ for w_idx = 1:length(w_values)
     I_dim = eye(dim);
     Z_dim = zeros(dim);
 
-    for k = 1:eps_no
+    for k = 1:eps_no %  eta_H_cell{k,w_idx} = eta_H;
         eps_val = eps_vals(k);
 
         K      = K_base + eps_val * K_eps;
         A_comp = [Z_dim, I_dim; -K, -G];
         [V_comp, D_comp] = eig(A_comp);
+
         eta_H  = diag(D_comp);
+        eta_H_cell{k,w_idx} = eta_H;
+
+        [m_H, ~] = hill_m_factor_cs(eta_H, V_comp, N_harm, Omega);
+        central  = abs(imag(eta_H)) <= 3*Omega;                  % ignore truncation edges
+        m_hill_k(k,w_idx) = mode(abs(m_H(central)));
+
+        H_cell{k,w_idx} = A_comp;
 
         % Frequency branches
         imag_all_H = imag(eta_H) / Omega;
@@ -259,7 +275,7 @@ for w_idx = 1:length(w_values)
     freq_titles   = {
         sprintf('1. Frequency: Floquet ($\\texttt{ode45}$, CPU $= %.2f\\,\\mathrm{s}$), $w = %s$', cpu_time_ode, w_str), ...
         sprintf('2. Frequency: Hill Matrix ($N=%d$, CPU $= %.2f\\,\\mathrm{s}$), $w = %s$', N_harm, cpu_time_hill, w_str)
-    };
+        };
 
     for s = 1:2
         ax = subplot(2, 2, s);
@@ -330,7 +346,7 @@ for w_idx = 1:length(w_values)
     part_titles   = {
         sprintf('3. Participation: Floquet + FFT, $w = %s$', w_str), ...
         sprintf('4. Participation: Hill Matrix ($N=%d$), $w = %s$', N_harm, w_str)
-    };
+        };
     jump_threshold = 0.2;
 
     for s = 1:2
@@ -418,6 +434,34 @@ for w_idx = 1:length(w_values)
         'max_freq_diff', 'max_part_diff', 'cpu_time_ode', 'cpu_time_hill', 'speedup');
 end
 
+% Scatter plot of Hill matrix eigenvalues
+etaMat = cell2mat(eta_H_cell(:,1)');      % 62 x 400
+[nEig, nEta] = size(etaMat);
+
+etaVec  = 1:nEta;                         % replace with your actual eta values if you have them
+etaGrid = repmat(etaVec(:).', nEig, 1);   % 62 x 400, same eta for every eigenvalue in a column
+
+% 1) Complex plane, coloured by eta
+figure(100); clf
+scatter(real(etaMat(:)), imag(etaMat(:)), 12, etaGrid(:), '*');
+colorbar; xlabel('Re(s)'); ylabel('Im(s)'); grid on
+
+% 2) Frequency and decay rate over eta (easier for following branches)
+figure(101); clf
+subplot(2,1,1)
+plot(etaVec, imag(etaMat).', 'k.', 'MarkerSize', 4); ylabel('Im(s)'); grid on
+ylim([-3 3])                              % edges of the Hill spectrum are truncation artefacts
+subplot(2,1,2)
+plot(etaVec, real(etaMat).', 'k.', 'MarkerSize', 4); ylabel('Re(s)'); xlabel('\eta'); grid on
+
+
+mMat = zeros(size(etaMat));                          % 62 x 400
+for k = 1:size(etaMat,2)
+    [V, S] = eig(H_cell{k});
+    [mMat(:,k), ~] = hill_m_factor(diag(S), V, N, 2, Omega);
+end
+
+
 % =========================================================================
 % --- Print & Export Overall Benchmark Summary Table ---
 % =========================================================================
@@ -429,3 +473,101 @@ disp(summaryTable);
 
 writetable(summaryTable, fullfile(dDir, 'Benchmark_Summary_ODE_vs_Hill.xlsx'));
 save(fullfile(dDir, 'Benchmark_Summary_ODE_vs_Hill.mat'), 'summaryTable');
+
+
+function [m, omega] = hill_m_factor_cs(eta, V, N_harm, Omega, nSamp)
+% m in steps of 0.5 for each Hill eigenvector, cos/sin layout:
+% q = [a0; a1; b1; a2; b2; ...], x(t) = exp(eta t) * (a0 + sum a_n cos(n Omega t) + b_n sin(n Omega t))
+if nargin < 5 || isempty(nSamp), nSamp = 64*(2*N_harm+1); end
+dim = 2*N_harm + 1;
+T   = 2*pi/Omega;
+t   = linspace(0, T, nSamp+1);
+n   = (1:N_harm).';
+C   = cos(Omega*n*t);
+S   = sin(Omega*n*t);
+eta = eta(:);
+omega = zeros(numel(eta),1);
+for i = 1:numel(eta)
+    q  = V(1:dim, i);
+    qt = q(1) + q(2:2:end).'*C + q(3:2:end).'*S;      % periodic part q(t)
+    z  = exp(1i*imag(eta(i))*t) .* qt;               % Floquet solution, decay removed
+    mu = exp(eta(i)*T);
+    if abs(imag(mu)) < 1e-6*abs(mu)                  % real multiplier (bubble)
+        [~, k] = max(abs(z));
+        x  = real(z*exp(-1i*angle(z(k))));
+        x  = x(1:end-1);
+        sx = sign(x); sx(sx==0) = 1;
+        omega(i) = sum(sx(1:end-1) ~= sx(2:end))*pi/T;
+    else                                             % complex multiplier
+        th = unwrap(angle(z));
+        omega(i) = (th(end) - th(1))/T;
+    end
+end
+m = sign(omega) .* floor(2*abs(omega)/Omega + 1e-6)/2;
+end
+
+
+
+
+
+function [m, omega] = hill_m_factor(s, V, N, nx, Omega, posIdx, nSamp)
+% HILL_M_FACTOR  Multiplication factor m (steps of 0.5) for each Hill eigenvector.
+%
+%   [m, omega] = hill_m_factor(s, V, N, nx, Omega)
+%   [m, omega] = hill_m_factor(s, V, N, nx, Omega, posIdx, nSamp)
+%
+%   s      : Hill eigenvalues, vector (e.g. s = diag(S) from [V,S] = eig(H))
+%   V      : Hill eigenvectors, one per column
+%   N      : truncation order, harmonics j = -N..N
+%   nx     : number of states (2 for the damped Mathieu equation)
+%   Omega  : fundamental frequency of the periodicity (T = 2*pi/Omega)
+%   posIdx : state index of the position coordinate (default 1)
+%   nSamp  : time samples per period (default 64*(2N+1))
+%
+%   m      : sign(omega) * floor(2*|omega|/Omega)/2, i.e. steps of 0.5
+%   omega  : rotation frequency of the reconstructed Floquet solution
+%
+%   Assumed layout of each eigenvector: blocks of nx states ordered by
+%   harmonic j = -N, ..., N, with x(t) = exp(s t) * sum_j c_j exp(1i*j*Omega*t).
+%   If your H uses the opposite sign (A0 + 1i*j*Omega*I on the diagonal),
+%   set js = +(-N:N) to js = -(-N:N) below.
+%
+%   Valid for scalar (damped) Hill/Mathieu equations. For multi-DOF systems
+%   the result is a heuristic.
+
+if nargin < 6 || isempty(posIdx), posIdx = 1; end
+if nargin < 7 || isempty(nSamp),  nSamp  = 64*(2*N+1); end
+
+s   = s(:);
+T   = 2*pi/Omega;
+js  = (-N:N);                                    % harmonic indices
+t   = linspace(0, T, nSamp+1);                   % one period incl. endpoint
+E   = exp(1i*Omega*js.' * t);                    % (2N+1) x (nSamp+1)
+tolReal = 1e-6;                                  % real-multiplier detection
+tolFloor = 1e-6;                                 % protects exact k/2 values
+
+nEig  = numel(s);
+omega = zeros(nEig,1);
+
+for i = 1:nEig
+    c  = V(posIdx:nx:end, i).';                  % position coefficients c_j
+    z  = exp(1i*imag(s(i))*t) .* (c * E);        % Floquet solution (decay removed)
+    mu = exp(s(i)*T);                            % characteristic multiplier
+
+    if abs(imag(mu)) < tolReal*abs(mu)
+        % real multiplier (bubble): count zeros of the real solution on [0,T)
+        [~, k] = max(abs(z));
+        x = real(z * exp(-1i*angle(z(k))));      % remove constant phase
+        x = x(1:end-1);                          % [0,T), no wrap-around
+        sx = sign(x); sx(sx == 0) = 1;
+        nZeros  = sum(sx(1:end-1) ~= sx(2:end));
+        omega(i) = nZeros*pi/T;
+    else
+        % complex multiplier: winding of z over one period
+        th = unwrap(angle(z));
+        omega(i) = (th(end) - th(1))/T;
+    end
+end
+
+m = sign(omega) .* floor(2*abs(omega)/Omega + tolFloor)/2;
+end
