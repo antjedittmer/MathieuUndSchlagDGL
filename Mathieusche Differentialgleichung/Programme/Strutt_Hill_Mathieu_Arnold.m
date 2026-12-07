@@ -16,7 +16,7 @@ clc; clear; close all;
 
 % --- Setup and Parameters ---
 
-loadMat = 0; % Load mat-file if results with the same D are already available
+loadMat = 1; % Load mat-file if results with the same D are already available
 SW = 0.1;    % Step width for nu_0^2 and nu_C^2 sweep
 unt0 = 0;    % Lower bound for nu_0^2 (x-axis)
 untC = 0;    % Lower bound for nu_C^2 (y-axis)
