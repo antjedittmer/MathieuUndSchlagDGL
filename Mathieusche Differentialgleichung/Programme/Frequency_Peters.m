@@ -154,7 +154,7 @@ for w = w_values
     % -----------------------------------------------------------------------
     aFig = figure;
     pos0 = get(0,'defaultFigurePosition');
-    aFig.Position = [pos0(1:2), 1.4*pos0(3), pos0(4)];
+    aFig.Position = [pos0(1:2), pos0(3), pos0(4)];
     
     hold on;
     color_map = lines;

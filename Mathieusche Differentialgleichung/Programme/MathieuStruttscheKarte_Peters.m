@@ -94,7 +94,7 @@ for dIdx = 1:length(DVec)
                 x_dot_path = sol_raw(:, 2); % Velocity (State 2)
                 theta = unwrap(atan2(x_dot_path, x_path));
                 total_delta_theta = abs(theta(end) - theta(1));
-                m_direct(oidx) = round(total_delta_theta / pi) * 0.5;
+                m_direct(oidx) = floor(total_delta_theta / pi) * 0.5;
 
 
 

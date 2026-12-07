@@ -89,10 +89,10 @@ for g_val = gamma_list
     end
 
     % Finalizing plot
-    title(['Frequency branches, rotor blade flapping, $p=1.0, \gamma=' num2str(gamma) '$'], ...
-        'Interpreter', 'latex', 'FontSize', 14);
-    xlabel('$\mu$', 'Interpreter', 'latex', 'FontSize', 12);
-    ylabel('Frequency $\omega/\Omega$', 'Interpreter', 'latex', 'FontSize', 12);
+    %title(['Frequency branches, rotor blade flapping, $p=1.0, \gamma=' num2str(gamma) '$'], ...
+       % 'Interpreter', 'latex', 'FontSize', 14);
+    xlabel('$\mu$', 'Interpreter', 'latex', 'FontSize', 14);
+    ylabel('Frequency $\omega/\Omega$', 'Interpreter', 'latex', 'FontSize', 14);
     grid on; box on;
 
     % Add Legend
