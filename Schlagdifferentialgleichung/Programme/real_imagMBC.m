@@ -13,9 +13,9 @@ ebeta   = 0.15;
 nu0List = [1.03 1.12];
 
 %% Advance-ratio settings
-SW        = 0.002;
+SW        = 0.01; %002;
 MuMin     = 0;
-MuMaxList = [1 5];
+MuMaxList = 5; %[1 5];
 loadData  = 1;     % 1: reuse matching cache, 0: always recalculate
 
 % MPC addition factors (harmonic offsets) at mu = 0
@@ -238,7 +238,26 @@ if ~cacheLoaded
 end
 
 %% MPC imaginary parts with correct addition factors
-lambdaMPC = computeMPCExponents(CharMult,CharExRe,T,mpcOffsets);
+% lambdaMPC = computeMPCExponents(CharMult,CharExRe,T,mpcOffsets);
+% fprintf('MPC start values (Im) at mu = %g:\n',mu_paramVec(1));
+% fprintf('  %+.4f',imag(lambdaMPC(1,:))); fprintf('\n');
+
+%% MPC exponents from the physical blade frequency (conjugate pairs kept together)
+mOff  = mpcOffsets(1:AnzGl/2) - 1;        % [1 0 0 -1]: high, coll, diff, low
+upPos = [true true false true];           % diff drawn with opposite convention to coll
+sU = sigmaExactUpper(:);  sL = sigmaExactLower(:);
+
+% Alternate stable/unstable roles at every new lock
+locked  = (sU - sL) > 1e-6;
+newLock = locked & [true; ~locked(1:end-1) | abs(diff(nuExact(:))) > 0.25];
+swapUD  = mod(cumsum(newLock),2) == 0;    % 2nd, 4th, ... lock: swap
+upMat   = xor(upPos, swapUD);             % nMu x 4
+
+sigPos = sU.*upMat + sL.*~upMat;
+sigNeg = sL.*upMat + sU.*~upMat;
+lambdaPos = sigPos + 1i*(nuExact(:) + mOff);
+lambdaNeg = sigNeg - 1i*(nuExact(:) + mOff);
+lambdaMPC = [lambdaPos, fliplr(lambdaNeg)];
 fprintf('MPC start values (Im) at mu = %g:\n',mu_paramVec(1));
 fprintf('  %+.4f',imag(lambdaMPC(1,:))); fprintf('\n');
 
@@ -301,9 +320,16 @@ sigmaHigh = real(lambdaApprox(:,idxHigh));
 sigmaLow  = real(lambdaApprox(:,idxLow));
 sigmaDiff = real(lambdaDiff(:,2));
 nuColl = abs(imag(lambdaApprox(:,idxColl)));
-nuHigh = abs(imag(lambdaApprox(:,idxHigh))) - 1;
-nuLow  = abs(imag(lambdaApprox(:,idxLow))) + 1;
 nuDiff = abs(imag(lambdaDiff(:,2)));
+% Side of 1/rev on which the blade frequency lies (-1: below, +1: above)
+sNu = sign(nuDiff(1) - 1);
+if sNu == 0, sNu = 1; end
+nuHigh = abs(imag(lambdaApprox(:,idxHigh))) - 1;
+nuLow  = 1 + sNu*abs(imag(lambdaApprox(:,idxLow)));
+%nuExact = 1 + sNu*(nuExact(:) - 1);   % nuExact was 1 + max|nu_principal|
+nuExact = physicalFrequency(CharMult,sigmaExactUpper,sigmaExactLower, ...
+    nuDiff(1),1e-6);
+
 muPlot = mu_paramVec(:);
 
 %% Export to Excel
@@ -558,4 +584,38 @@ end
 function V = normalizeColumns(V)
 columnNorm = sqrt(sum(abs(V).^2,1));
 V = bsxfun(@rdivide,V,max(columnNorm,eps));
+end
+
+%% Function: physical flap frequency (locks are always left upward)
+function nuPhys = physicalFrequency(CharMult,sigUp,sigLo,nuStart,tolLock)
+nMu    = size(CharMult,1);
+nuPhys = zeros(nMu,1);
+base = round(nuStart);
+s    = sign(nuStart - base); if s == 0, s = 1; end
+wasLocked = false;
+nuLock = NaN;
+for idx = 1:nMu
+    p = max(abs(angle(CharMult(idx,:))))/(2*pi);       % in [0, 0.5]
+    locked = (sigUp(idx) - sigLo(idx)) > tolLock;      % real multipliers
+    if locked
+        cls = 0.5*(p > 0.25);      % 0: positive real (integer), 0.5: negative real (half)
+        if ~wasLocked
+            if idx == 1, nuRef = nuStart; else, nuRef = nuPhys(idx-1); end
+            nuLock = cls + round(nuRef - cls);         % nearest lock value of this type
+        elseif abs(mod(nuLock,1) - cls) > 0.25
+            nuLock = nuLock + 0.5;                     % lock type changed between grid points
+        end
+        nuPhys(idx) = nuLock;
+    else
+        if wasLocked                                    % leave lock upward
+            if abs(nuLock - round(nuLock)) < 0.25       % integer lock
+                base = nuLock;       s = +1;
+            else                                        % half-integer lock
+                base = nuLock + 0.5; s = -1;
+            end
+        end
+        nuPhys(idx) = base + s*p;
+    end
+    wasLocked = locked;
+end
 end

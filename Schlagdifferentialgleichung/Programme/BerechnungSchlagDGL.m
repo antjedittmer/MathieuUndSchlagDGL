@@ -3,7 +3,7 @@ clc; clear variables; close all;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Initialisierung
 
-SW     = 0.1;
+SW     = 0.05;
 t0     = 0.0;
 T      = 2*pi;
 plotAll = 0;
@@ -29,7 +29,7 @@ AuswahlInfo = {
     };
 
 
-for Auswahl = 3
+for Auswahl = 7
 
     %% Reset
     clearvars -except AuswahlInfo SW t0 T plotAll excelDir figDir Auswahl loadMat
