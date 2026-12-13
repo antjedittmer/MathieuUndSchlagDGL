@@ -15,7 +15,7 @@ nu0List = [1.03 1.12];
 %% Advance-ratio settings
 SW        = 0.01; %002;
 MuMin     = 0;
-MuMaxList = 5; %[1 5];
+MuMaxList = [1 5];
 loadData  = 1;     % 1: reuse matching cache, 0: always recalculate
 
 % MPC addition factors (harmonic offsets) at mu = 0
@@ -237,30 +237,6 @@ if ~cacheLoaded
     fprintf('Saved cached results to:\n%s\n',filenameFourBlade);
 end
 
-%% MPC imaginary parts with correct addition factors
-% lambdaMPC = computeMPCExponents(CharMult,CharExRe,T,mpcOffsets);
-% fprintf('MPC start values (Im) at mu = %g:\n',mu_paramVec(1));
-% fprintf('  %+.4f',imag(lambdaMPC(1,:))); fprintf('\n');
-
-%% MPC exponents from the physical blade frequency (conjugate pairs kept together)
-mOff  = mpcOffsets(1:AnzGl/2) - 1;        % [1 0 0 -1]: high, coll, diff, low
-upPos = [true true false true];           % diff drawn with opposite convention to coll
-sU = sigmaExactUpper(:);  sL = sigmaExactLower(:);
-
-% Alternate stable/unstable roles at every new lock
-locked  = (sU - sL) > 1e-6;
-newLock = locked & [true; ~locked(1:end-1) | abs(diff(nuExact(:))) > 0.25];
-swapUD  = mod(cumsum(newLock),2) == 0;    % 2nd, 4th, ... lock: swap
-upMat   = xor(upPos, swapUD);             % nMu x 4
-
-sigPos = sU.*upMat + sL.*~upMat;
-sigNeg = sL.*upMat + sU.*~upMat;
-lambdaPos = sigPos + 1i*(nuExact(:) + mOff);
-lambdaNeg = sigNeg - 1i*(nuExact(:) + mOff);
-lambdaMPC = [lambdaPos, fliplr(lambdaNeg)];
-fprintf('MPC start values (Im) at mu = %g:\n',mu_paramVec(1));
-fprintf('  %+.4f',imag(lambdaMPC(1,:))); fprintf('\n');
-
 %% Detect first eigenvalue splitting
 lambdaExact = CharExRe + 1i*CharExImRaw;
 gapExact = zeros(nMu,1);
@@ -332,13 +308,37 @@ nuExact = physicalFrequency(CharMult,sigmaExactUpper,sigmaExactLower, ...
 
 muPlot = mu_paramVec(:);
 
+%% MPC exponents from the physical blade frequency (conjugate pairs kept together)
+% Needs the corrected nuExact from physicalFrequency, so it comes after it.
+mOff  = mpcOffsets(1:AnzGl/2) - 1;        % [1 0 0 -1]: high, coll, diff, low
+upPos = [true true true true];           % diff drawn with opposite convention to coll [true true false true]
+sU = sigmaExactUpper(:);  sL = sigmaExactLower(:);
+
+% Alternate stable/unstable roles at every new lock
+locked  = (sU - sL) > 1e-6;
+newLock = locked & [true; ~locked(1:end-1) | abs(diff(nuExact(:))) > 0.25];
+swapUD  = mod(cumsum(newLock),2) == 0;    % 2nd, 4th, ... lock: swap
+upMat   = xor(upPos, swapUD);             % nMu x 4
+
+sigPos = sU.*upMat + sL.*~upMat;
+sigNeg = sL.*upMat + sU.*~upMat;
+lambdaPos = sigPos + 1i*(nuExact(:) + mOff);
+lambdaNeg = sigNeg - 1i*(nuExact(:) + mOff);
+lambdaMPC = [lambdaPos, fliplr(lambdaNeg)];
+fprintf('MPC start values (Im) at mu = %g:\n',mu_paramVec(1));
+fprintf('  %+.4f',imag(lambdaMPC(1,:))); fprintf('\n');
+
+% Floquet real-part branches with the same stable/unstable swap as in the MPC plot
+sigmaBranch1 = sL.*~swapUD + sU.*swapUD;   % stable in the 1st lock
+sigmaBranch2 = sU.*~swapUD + sL.*swapUD;   % unstable in the 1st lock
+
 %% Export to Excel
 excelFile = fullfile(excel_files,[strrep(cacheStem,'.','dot'),'.xlsx']);
 
-plotData = [muPlot, sigmaExactUpper(:), sigmaExactLower(:), nuExact(:), ...
+plotData = [muPlot, sigmaBranch1, sigmaBranch2, nuExact(:), ...
     sigmaColl, sigmaHigh, sigmaLow, sigmaDiff(:), ...
     nuColl, nuHigh, nuLow, nuDiff(:)];
-plotNames = {'mu','sigma_Floquet_upper','sigma_Floquet_lower','nu_Floquet', ...
+plotNames = {'mu','sigma_Floquet_1','sigma_Floquet_2','nu_Floquet', ...
     'sigma_Collective_1','sigma_Collective_2', ...
     'sigma_High_1','sigma_High_2','sigma_Low_1','sigma_Low_2', ...
     'sigma_Differential', ...
@@ -409,8 +409,8 @@ plot(ax1,muPlot,sigmaColl,'--','Color',cColl,'LineWidth',1.2);
 plot(ax1,muPlot,sigmaHigh,'-.','Color',cHigh,'LineWidth',1.2);
 plot(ax1,muPlot,sigmaLow,'--','Color',cLow,'LineWidth',1.2);
 plot(ax1,muPlot,sigmaDiff,':','Color',cDiff,'LineWidth',1.5);
-plot(ax1,muPlot,sigmaExactUpper,'-','Color',cExact,'LineWidth',1.8);
-plot(ax1,muPlot,sigmaExactLower,'-','Color',cExact,'LineWidth',1.8);
+plot(ax1,muPlot,sigmaBranch1,'-','Color',cExact,'LineWidth',1.8);
+plot(ax1,muPlot,sigmaBranch2,'--','Color',cExact,'LineWidth',1.8);
 if isfinite(muSplit)
     xline(ax1,muSplit,'--','Color',[0.5 0.5 0.5],'LineWidth',1.5, ...
         'Label',sprintf('\\mu_{split} = %.4f',muSplit), ...
@@ -445,14 +445,15 @@ ax2.XAxis.Exponent = 0;
 grid(ax2,'off');
 linkaxes([ax1 ax2],'x');
 
-hExact = plot(ax2,NaN,NaN,'-','Color',cExact,'LineWidth',1.8);
+hExact  = plot(ax2,NaN,NaN,'-','Color',cExact,'LineWidth',1.8);
+hExact2 = plot(ax2,NaN,NaN,'--','Color',cExact,'LineWidth',1.8);
 hColl  = plot(ax2,NaN,NaN,'--','Color',cColl,'LineWidth',1.2);
 hHigh  = plot(ax2,NaN,NaN,'-.','Color',cHigh,'LineWidth',1.2);
 hLow   = plot(ax2,NaN,NaN,'--','Color',cLow,'LineWidth',1.2);
 hDiff  = plot(ax2,NaN,NaN,':','Color',cDiff,'LineWidth',1.5);
-lgd = legend(ax2,[hExact hColl hHigh hLow hDiff], ...
-    {'Floquet theory','Collective eigenvalue','High frequency', ...
-    'Low frequency','Differential eigenvalue'}, ...
+lgd = legend(ax2,[hExact hExact2 hColl hHigh hLow hDiff], ...
+    {'Floquet \sigma_1','Floquet \sigma_2','Collective eigenvalue', ...
+    'High frequency','Low frequency','Differential eigenvalue'}, ...
     'Orientation','horizontal','FontSize',10);
 lgd.Layout.Tile = 'south';
 

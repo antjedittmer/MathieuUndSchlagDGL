@@ -38,7 +38,12 @@ t0 = 0;
 Nz = 2;                          % Number of state dimensions
 
 % --- Setup for Figure Saving ---
-fDir = 'figureFolder1';           % Target directory for figures
+fDir0 = 'figureFolder';           % Target directory for figures
+if ~exist(fDir0, 'dir')
+    mkdir(fDir0);
+end
+
+fDir = fullfile(fDir0,'figureFolderMathieuArnoldPetersValidation');           % Target directory for figures
 if ~exist(fDir, 'dir')
     mkdir(fDir);
 end

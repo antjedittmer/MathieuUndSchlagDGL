@@ -9,11 +9,28 @@ x0      = eye(2);               % Fundamental initial conditions
 odeOpt  = odeset('RelTol', 1e-10, 'AbsTol', 1e-12);
 
 % Tie-break inside a bubble (both exponents share the same Im there)
-%   'analytic'  : principal branch of sqrt(discriminant)  -> +Im branch always
-%                 takes the same side of sigma = -D
-%   'alternate' : tie-break flipped in every second bubble -> ladder rungs
-%                 open alternately to the left and to the right
-bubbleSide =   'analytic'; % 'alternate'; % 
+%   'alternate'    : principal branch of sqrt(discriminant), no swap. The +omega
+%                    branch takes the unstable side in integer bubbles (mu > 0)
+%                    and the stable side in half-integer bubbles (mu < 0)
+%                    -> ladder rungs open alternately left and right
+%   'analytic'     : +omega branch always takes the stable side (smaller |mu|)
+%   'analyticPos' : +omega branch always takes the unstable side (larger |mu|),
+%                    i.e. positive Im paired with the larger real part
+%                    (convention of the lecture notes)
+bubbleSide = 'alternate';   % 'alternate' | 'analytic' | 'analyticPos'
+
+% --- Setup for Figure Saving ---
+fDir0 = 'figureFolder'; % Folder for figures
+if ~isdir(fDir0) %#ok<*ISDIR>
+    mkdir(fDir0)
+end
+
+fDir = fullfile(fDir0,'figImagPlaneCharMultExp'); % Subfolder specific to Peters' plots
+if ~isdir(fDir)
+    mkdir(fDir)
+end
+pngname = sprintf('CharMultExp_%s', bubbleSide);
+ 
 
 %% === PRE-ALLOCATION ===
 nk = numel(nu_vals);
@@ -72,10 +89,21 @@ for k = 1:nk
 
     % Order by the imaginary part of the EXPONENT: after every reflection the
     % rung +omega is carried by the other multiplier, hence the swap with sig.
-    % if sig > 0,mu_1 = mu_A; mu_2 = mu_B; else, mu_1 = mu_B; mu_2 = mu_A;
-    % end
-    if isBubble(k) && strcmp(bubbleSide, 'analytic') && mod(nBubble, 2) == 0
-        [mu_1, mu_2] = deal(mu_2, mu_1);          % free tie-break
+    if ~isBubble(k)
+        % Complex pair: mu_1 always has Im >= 0 (principal sqrt). After an odd
+        % number of reflections (sig < 0) the +omega rung belongs to mu_2.
+        if sig < 0, [mu_1, mu_2] = deal(mu_2, mu_1); end
+    else
+        % Real pair: free tie-break
+        switch bubbleSide
+            case 'alternate'      % keep principal branch
+            case 'analytic'       % +omega on the stable side
+                if abs(mu_1) > abs(mu_2), [mu_1, mu_2] = deal(mu_2, mu_1); end
+            case 'analyticPos'   % +omega on the unstable side
+                if abs(mu_1) < abs(mu_2), [mu_1, mu_2] = deal(mu_2, mu_1); end
+            otherwise
+                error('Unknown bubbleSide option: %s', bubbleSide);
+        end
     end
 
     mu_all(k, :)  = [mu_1, mu_2];
@@ -144,3 +172,7 @@ title('Charakteristische Exponenten s_R', 'FontSize', 13);
 cb2 = colorbar; cb2.Label.String = '\nu_0^2 = \nu_c^2';
 legend('Location', 'southoutside','NumColumns',2);
 legend boxoff
+
+%% --- Print to png, eps or svg
+    pngfile = fullfile(fDir,[pngname,'.png']);
+    print(pngfile, '-dpng')
