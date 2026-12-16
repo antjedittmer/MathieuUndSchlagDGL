@@ -2,16 +2,14 @@
 clear; clc; close all;
 
 % --- Parameters ---
-w = 0.3; % parameter w: x'' - (w^2 + eps sin(Psi)) x = 0
+w = 0.3; % parameter w: x'' - (w + eps cos(Psi)) x = 0
 defaultPos = 1; % Switch: 1 (default): normal figure position, 0: AI pos.
-titleOff = 1;
-fs = 16; % Font size for plots
-eps_vals = [0, 0.15, 0.5, 3.25, 3.8]; %3.8
-
-
+pos0 = get(groot, 'DefaultFigurePosition'); %[338   144   859   517]; % Default position of R2026a
+titleOff = 0;
+fs = 15; % Font size for plots
 Omega = 1.0;
 T = 2*pi / Omega;
-
+eps_vals = [0, 0.15, 0.5, 3.25, 3.8];
 N_FFT = 4096;
 
 % --- Setup for Figure Saving ---
@@ -29,13 +27,6 @@ end
 m_range = -3:3;
 colors = lines(length(m_range));
 len_eps = length(eps_vals);
-
-
-if strcmp(version('-release'), '2023a')
-    pos0 = [338   144   859   517]; % Default position of R2026a
-else
-    pos0 = get(groot, 'DefaultFigurePosition'); %
-end
 
 if defaultPos == 1
     figure('Units', 'pixels')
@@ -100,16 +91,8 @@ for idx = 1:len_eps
     % Main line is kept clean, uniform neutral gray
     plot(m_axis, mag_C, 'LineWidth', 1.5, 'Color', [0.7 0.7 0.7]);
 
-    % Find the location of valid signal peaks, including flat peaks.
-    % findpeaks returns only the first point of a flat peak. At a locked
-    % half-integer frequency (eps = 0.5, 3.25) |c_0| = |c_-1| to machine
-    % precision, so the maximum at m = 0 would not be marked.
-    tolPk = 1e-6 * max(mag_C);
-    left  = [-Inf, mag_C(1:end-1)];
-    right = [mag_C(2:end), -Inf];
-    isPk  = mag_C >= left - tolPk & mag_C >= right - tolPk & mag_C > 0.015;
-    pks   = mag_C(isPk);
-    locs  = m_axis(isPk);
+    % Find the location of valid signal peaks
+    [pks, locs] = findpeaks(mag_C, m_axis, 'MinPeakHeight', 0.015);
 
     % Only the peak markers are isolated and color-matched to plot A
     for k = 1:length(pks)
@@ -129,10 +112,7 @@ for idx = 1:len_eps
         % Text labels for strong peaks
         locsPosAdd = 0; pksPosAdd =  0.08; fs1 = 9;
         if defaultPos == 1
-            locsPosAdd = -0.75; pksPosAdd =  0.2; fs1 = fs;
-            if k > 1
-                locsPosAdd = 0; % weitere Maxima: Text mittig ueber dem Punkt
-            end
+            locsPosAdd = -0.75; pksPosAdd =  0.15; fs1 = fs;
         end
 
         if pks(k) > 0.04
@@ -161,7 +141,7 @@ for idx = 1:len_eps
     end
 end
 
-xlabel('Harmonic index $m$', 'Interpreter', 'latex', 'FontSize',fs);
+xlabel('Harmonic Index $m$', 'Interpreter', 'latex', 'FontSize',fs);
 if ~titleOff
 sgtitle(sprintf('Harmonic Participation Spectrum for $\\omega = %g$', w), 'Interpreter', 'latex', 'FontSize', fs);
 end

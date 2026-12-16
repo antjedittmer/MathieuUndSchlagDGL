@@ -50,6 +50,18 @@ if ~isfolder(excelDir)
     mkdir(excelDir);
 end
 
+% --- Figure & Report Formatting Setup ---
+if strcmp(version('-release'), '2023a')
+    pos0 = [338   144   859   517]; % Default position of R2026a
+else
+    pos0 = get(groot, 'DefaultFigurePosition');
+end
+
+titleOff = 0; % 1: hide titles for LaTeX report, 0: show in MATLAB
+fs = 14;      % Base font size for plots
+fs1 = 12;     % Secondary font size for subplot titles & legends
+lw = 1.5;     % Line width
+
 Nz    = 2;          % Number of equations in the DGL system (2nd-order ODE)
 DVec  = 0.01;       % Damping coefficient D
 Omega = 1;          % Normalized excitation frequency
@@ -187,9 +199,9 @@ for dIdx = 1:length(DVec)
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     %% Graphical Representation (Arnold/Peters + test function)
     cl = lines;
-    fs = 10.5;
     hf = figure(dIdx);
-    hf.Position = [10 10 600 700];
+    hf.Color = 'w';
+    hf.Position = [pos0(1:2), pos0(3), 1.35*pos0(4)];
 
     % Diagonal parameter
     xachse = CharEx(:,1);
@@ -197,23 +209,29 @@ for dIdx = 1:length(DVec)
     % -------------------- 1) Strutt Chart ---------------------------
     h(1) = subplot(3,1,1);
     scatter(plotwertstabil(:,1),plotwertstabil(:,2),5,'filled');
-    title({'Strutt Chart for $\ddot{\phi} + 2D \dot{\phi} + (\nu^2_0 + \nu^2_C \cos(\psi))\phi = 0$'},...
-        'interpreter','latex','FontSize', fs+2);
-    ylabel('Parameter $\nu_C^2$ $\rm{[-]}$','interpreter','latex','FontSize', fs+2);
+    if ~titleOff
+        title({'Strutt Chart for $\ddot{\phi} + 2D \dot{\phi} + (\nu^2_0 + \nu^2_C \cos(\psi))\phi = 0$'},...
+            'interpreter','latex','FontSize', fs);
+    end
+    ylabel('Parameter $\nu_C^2$ $\rm{[-]}$','interpreter','latex','FontSize', fs);
     grid on;
 
     % -------------------- 2) Real parts -----------------------------
     h(2) = subplot(3,1,2);
-    plot(xachse,CharEx(:,3),'LineWidth', 1.5, 'Color', cl(1,:), 'DisplayName', '$\sigma_1$');
+    plot(xachse,CharEx(:,3),'LineWidth', lw, 'Color', cl(1,:), 'DisplayName', '$\sigma_1$');
     hold on;
-    plot(xachse,CharEx(:,4),'LineWidth', 1.5, 'Color', cl(2,:), 'DisplayName', '$\sigma_2$');
-    plot(xachse,CharEx(:,11),'k:', 'LineWidth', 1.2, 'DisplayName', 'Hill');
-    plot(xachse,CharEx(:,12),'k:', 'LineWidth', 1.2, 'HandleVisibility', 'off');
+    plot(xachse,CharEx(:,4),'LineWidth', lw, 'Color', cl(2,:), 'DisplayName', '$\sigma_2$');
+    plot(xachse,CharEx(:,11),'k:', 'LineWidth', lw, 'DisplayName', 'Hill');
+    plot(xachse,CharEx(:,12),'k:', 'LineWidth', lw, 'HandleVisibility', 'off');
     yline(0, 'k--', 'HandleVisibility', 'off');
-    title('Real Part (Damping) $\sigma = Re(s) = \frac{1}{T}\ln(|\mu|)$','interpreter','latex','FontSize', fs+2);
-    ylabel('Re($s_R$) = $\sigma$ $\rm{[-]}$','interpreter','latex','FontSize', fs+2);
+    if ~titleOff
+        title('Real Part (Damping) $\sigma = Re(s) = \frac{1}{T}\ln(|\mu|)$','interpreter','latex','FontSize', fs);
+    end
+    ylabel('Re($s_R$) = $\sigma$ $\rm{[-]}$','interpreter','latex','FontSize', fs);
     grid on;
-    legend('Location','NorthEast', 'Interpreter','latex');
+    if ~titleOff
+        legend('Location','NorthEast', 'Interpreter','latex', 'FontSize', fs1);
+    end
 
     % -------------------- 3) Imaginary part: test function ---------
     h(3) = subplot(3,1,3);
@@ -230,41 +248,50 @@ for dIdx = 1:length(DVec)
         Im_m(idx) = max(Im_AllLine(idx,mask));
     end
 
-    plot(xachse, Im_m, 'LineWidth', 1.0, ...
+    plot(xachse, Im_m, 'LineWidth', lw, ...
         'Color', cl(1,:), 'DisplayName', '$\omega$ nearest smaller $\sqrt{\nu_c^2}$');
     hold on; grid on;
-    plot(xachse,CharExTable.m_new + CharExTable.Freq_s1_norm,'LineWidth', 1.3, 'Color', cl(2,:),...
+    plot(xachse,CharExTable.m_new + CharExTable.Freq_s1_norm,'LineWidth', lw, 'Color', cl(2,:),...
         'LineStyle',':','DisplayName','$\omega$ with $m$ from basis vector')
-    plot(xachse,CharExTable.m_hill + CharExTable.Freq_s1_norm,'LineWidth', 1.0, 'Color', cl(5,:),...
+    plot(xachse,CharExTable.m_hill + CharExTable.Freq_s1_norm,'LineWidth', lw, 'Color', cl(5,:),...
         'LineStyle','-.','DisplayName','$\omega$ with $m$ from Hill matrix')
-    plot(xachse, omega, 'k--', 'LineWidth', 1.0, 'DisplayName', '$\sqrt{\nu_c^2}$');
-    title('Imaginary Part (Frequency) $\omega = Im(s) = \frac{1}{T} (\arg(\lambda) + 2\pi m)$',...
-        'interpreter','latex','FontSize', fs+2);
-    ylabel('Im($s_R$) = $\omega$ $\rm{[-]}$','interpreter','latex','FontSize', fs+2);
-    xlabel('Parameter $\nu_0^2$ $\rm{[-]}$','interpreter','latex','FontSize', fs+2);
-    legend('Location','SouthEast', 'Interpreter','latex');
+    plot(xachse, omega, 'k--', 'LineWidth', lw, 'DisplayName', '$\sqrt{\nu_c^2}$');
+    if ~titleOff
+        title('Imaginary Part (Frequency) $\omega = Im(s) = \frac{1}{T} (\arg(\lambda) + 2\pi m)$',...
+            'interpreter','latex','FontSize', fs);
+    end
+    ylabel('Im($s_R$) = $\omega$ $\rm{[-]}$','interpreter','latex','FontSize', fs);
+    xlabel('Parameter $\nu_0^2$ $\rm{[-]}$','interpreter','latex','FontSize', fs);
+    if ~titleOff
+        legend('Location','SouthEast', 'Interpreter','latex', 'FontSize', fs1);
+    end
 
     linkaxes(h,'x')
     for idxH = 1:length(h)
-        set(h(idxH),'TickLabelInterpreter','Latex','FontSize',fs)
+        set(h(idxH),'TickLabelInterpreter','Latex','FontSize',fs1)
     end
 
-    pngname = fullfile(fDirPeters, strrep(matName, '.mat', '_Exponents'));
-    print(pngname, '-dpng')
+    baseName = fullfile(fDirPeters, strrep(matName, '.mat', '_Exponents'));
+    print(hf, [baseName, '.png'], '-dpng');
+    print(hf, [baseName, '.eps'], '-depsc');
 
     % -------------------- Winding number comparison -----------------
-    figure;
-    plot(xachse, CharExTable.m_bubble, '-', 'LineWidth', 1.6); hold on
-    plot(xachse, CharExTable.m_new, '--', 'LineWidth', 1.3);
-    plot(xachse, CharExTable.m_direct, 'k:', 'LineWidth', 1.3);
-    plot(xachse, CharExTable.m_hill, '-.', 'LineWidth', 1.1, 'Color', cl(5,:));
+    figW = figure('Color', 'w');
+    figW.Position = [pos0(1:2), pos0(3), pos0(4)];
+    plot(xachse, CharExTable.m_bubble, '-', 'LineWidth', lw, 'DisplayName', 'bubble counting'); hold on
+    plot(xachse, CharExTable.m_new, '--', 'LineWidth', lw, 'DisplayName', 'Transform. matrix angles with bubbles');
+    plot(xachse, CharExTable.m_direct, 'k:', 'LineWidth', lw, 'DisplayName', 'Transition matrix angles');
+    plot(xachse, CharExTable.m_hill, '-.', 'LineWidth', lw, 'Color', cl(5,:), 'DisplayName', 'Hill matrix');
     grid on
-    ylabel('winding number m [-]','interpreter','latex','FontSize', fs+2)
-    xlabel('Parameter $\nu_0^2$ $\rm{[-]}$','interpreter','latex','FontSize', fs+2);
-    legend('bubble counting','Transform. matrix angles with bubbles',...
-        'Transition matrix angles','Hill matrix','interpreter','latex','FontSize', fs+2, ...
-        'Location','southeast')
-    print(strrep(pngname,'_Exponents','_WindingNumber'), '-dpng')
+    ylabel('winding number m [-]','interpreter','latex','FontSize', fs)
+    xlabel('Parameter $\nu_0^2$ $\rm{[-]}$','interpreter','latex','FontSize', fs)
+    set(gca, 'TickLabelInterpreter', 'latex', 'FontSize', fs1);
+    if ~titleOff
+        legend('interpreter','latex','FontSize', fs1, 'Location','southeast')
+    end
+    wBaseName = strrep(baseName,'_Exponents','_WindingNumber');
+    print(figW, [wBaseName, '.png'], '-dpng');
+    print(figW, [wBaseName, '.eps'], '-depsc');
 end
 
 % =========================================================================

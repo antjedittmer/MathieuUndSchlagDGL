@@ -19,6 +19,20 @@ if ~isfolder(dDir), mkdir(dDir); end
 K_style = 'ColoredLines'; % Change to 'BlackLines' for monochrome paper style
 useK = strcmp(K_style, 'BlackLines');
 
+if strcmp(version('-release'), '2023a')
+    pos0 = [338   144   859   517]; % Default position of R2026a
+else
+    pos0 = get(groot, 'DefaultFigurePosition');
+end
+
+color_map = lines(7);
+color_map = [0*ones(1,3); color_map; 0.5*ones(1,3)];
+
+titleOff = 0; % 1: hide titles & legends for LaTeX report, 0: show in MATLAB
+fs = 14;      % Font size for axes & labels (scaled slightly for 2x2 subplots)
+fs1 = 11;     % Font size for branch annotations & legends
+lw = 1.2;     % Line width (keeps dense/overlapping branches crisp)
+
 % -----------------------------------------------------------------------
 % --- Global Parameters ---
 % -----------------------------------------------------------------------
@@ -38,11 +52,9 @@ benchmark_summary = zeros(length(w_values), 6);
 % =========================================================================
 % --- Outer Loop over w_values ---
 % =========================================================================
-% k = 1:eps_no %
-
-eta_H_cell = cell(eps_no,length(w_values));
-H_cell = cell(eps_no,length(w_values));
-m_hill_k = nan(eps_no,length(w_values));
+eta_H_cell = cell(eps_no, length(w_values));
+H_cell     = cell(eps_no, length(w_values));
+m_hill_k   = nan(eps_no, length(w_values));
 
 for w_idx = 1 %:length(w_values)
     w    = w_values(w_idx);
@@ -82,8 +94,6 @@ for w_idx = 1 %:length(w_values)
     t_fft(end)   = [];
     freq_indices = (-N_FFT/2 : N_FFT/2 - 1);
     fft_freqs    = freq_indices / T;
-
-
 
     for k = 1:eps_no
         eps_val = eps_vals(k);
@@ -178,7 +188,7 @@ for w_idx = 1 %:length(w_values)
     I_dim = eye(dim);
     Z_dim = zeros(dim);
 
-    for k = 1:eps_no %  eta_H_cell{k,w_idx} = eta_H;
+    for k = 1:eps_no
         eps_val = eps_vals(k);
 
         K      = K_base + eps_val * K_eps;
@@ -186,13 +196,13 @@ for w_idx = 1 %:length(w_values)
         [V_comp, D_comp] = eig(A_comp);
 
         eta_H  = diag(D_comp);
-        eta_H_cell{k,w_idx} = eta_H;
+        eta_H_cell{k, w_idx} = eta_H;
 
         [m_H, ~] = hill_m_factor_cs(eta_H, V_comp, N_harm, Omega);
-        central  = abs(imag(eta_H)) <= 3*Omega;                  % ignore truncation edges
-        m_hill_k(k,w_idx) = mode(abs(m_H(central)));
+        central  = abs(imag(eta_H)) <= 3*Omega;
+        m_hill_k(k, w_idx) = mode(abs(m_H(central)));
 
-        H_cell{k,w_idx} = A_comp;
+        H_cell{k, w_idx} = A_comp;
 
         % Frequency branches
         imag_all_H = imag(eta_H) / Omega;
@@ -265,8 +275,8 @@ for w_idx = 1 %:length(w_values)
     % =====================================================================
     % --- 2x2 Side-by-Side Figure ---
     % =====================================================================
-    fig = figure('Color', 'w', 'Position', [40 40 1650 980]);
-    color_map = [lines(7); 0 0 0; 0.5 0.5 0.5];
+    fig = figure('Color', 'w');
+    fig.Position = [pos0(1:2), 1.45*pos0(3), 1.35*pos0(4)];
     ode_str   = '$\ddot{x}(t) + (w^2 + \epsilon\sin(\Omega t)) x(t) = 0$';
     w_str     = num2str(w, '%1.1f');
 
@@ -293,52 +303,54 @@ for w_idx = 1 %:length(w_values)
             col = color_map(idx, :);
             if useK, col = 'k'; end
 
-            plot(ax, eps_vals, F_mat(:, idx), '.', 'Color', col, 'MarkerSize', 6, 'DisplayName', freq_str);
+            plot(ax, eps_vals, F_mat(:, idx), '-', 'Color', col, 'LineWidth', lw, 'DisplayName', freq_str);
         end
 
-        ylim(ax, [0, 4.5]);
+        ylim(ax, [0, 4.501]);
         xlim(ax, [0, eps_end]);
         grid(ax, 'on'); box(ax, 'on');
-        title(ax, freq_titles{s}, 'FontSize', 11.5, 'Interpreter', 'latex');
-        xlabel(ax, '$\epsilon$', 'FontSize', 12, 'Interpreter', 'latex');
-        ylabel(ax, 'Frequency $\omega/\Omega$', 'FontSize', 12, 'Interpreter', 'latex');
-        set(ax, 'TickLabelInterpreter', 'latex');
+        if titleOff == 0
+            title(ax, freq_titles{s}, 'FontSize', fs, 'Interpreter', 'latex');
+        end
+        xlabel(ax, 'Amplification factor $\epsilon$', 'FontSize', fs, 'Interpreter', 'latex');
+        ylabel(ax, 'Frequency $\omega/\Omega$', 'FontSize', fs, 'Interpreter', 'latex');
+        set(ax, 'TickLabelInterpreter', 'latex', 'FontSize', fs);
 
         if abs(w - 0.3) < 1e-3 || abs(w - 0.7) < 1e-3
-            text(ax, 0.05, 0.15, '[+0]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.05, 0.80, '[-1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.05, 1.15, '[+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.05, 1.80, '[-2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.05, 2.15, '[+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.05, 2.80, '[-3]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.05, 3.15, '[+3]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.05, 3.80, '[-4]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.05, 4.15, '[+4]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.20, 0.62, '[-1/+0]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.20, 1.62, '[-2/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.20, 2.62, '[-3/+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.20, 3.62, '[-4/+3]', 'FontSize', 9, 'Interpreter', 'latex');
+            text(ax, 0.05, 0.15, '[+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.05, 0.80, '[-1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.05, 1.15, '[+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.05, 1.80, '[-2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.05, 2.15, '[+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.05, 2.80, '[-3]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.05, 3.15, '[+3]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.05, 3.80, '[-4]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.05, 4.15, '[+4]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.20, 0.62, '[-1/+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.20, 1.62, '[-2/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.20, 2.62, '[-3/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.20, 3.62, '[-4/+3]', 'FontSize', fs1, 'Interpreter', 'latex');
             if abs(w - 0.3) < 1e-3, x_int = 4.00; else, x_int = 2.95; end
-            text(ax, x_int, 0.15, '[+0]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, x_int, 1.15, '[-1/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, x_int, 2.15, '[-2/+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, x_int, 3.15, '[-3/+3]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, x_int, 4.15, '[-4/+4]', 'FontSize', 9, 'Interpreter', 'latex');
+            text(ax, x_int, 0.15, '[+0]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, x_int, 1.15, '[-1/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, x_int, 2.15, '[-2/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, x_int, 3.15, '[-3/+3]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, x_int, 4.15, '[-4/+4]', 'FontSize', fs1, 'Interpreter', 'latex');
         else
-            text(ax, 1.40, 0.62, '[-1/+0]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.40, 1.62, '[-2/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.40, 2.62, '[-3/+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.40, 3.62, '[-4/+3]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.32, 0.15, '[+0]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.32, 1.15, '[-1/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.32, 2.15, '[-2/+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.32, 3.15, '[-3/+3]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.32, 4.15, '[-4/+4]', 'FontSize', 9, 'Interpreter', 'latex');
+            text(ax, 1.40, 0.62, '[-1/+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.40, 1.62, '[-2/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.40, 2.62, '[-3/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.40, 3.62, '[-4/+3]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.32, 0.15, '[+0]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.32, 1.15, '[-1/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.32, 2.15, '[-2/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.32, 3.15, '[-3/+3]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.32, 4.15, '[-4/+4]', 'FontSize', fs1, 'Interpreter', 'latex');
         end
 
-        if s == 2 && ~useK
-            legend(ax, 'Location', 'northeastoutside', 'Interpreter', 'latex', 'FontSize', 9);
-        end
+        % if s == 2 && ~useK && ~titleOff
+        %     legend(ax, 'Location', 'northeastoutside', 'Interpreter', 'latex', 'FontSize', fs1);
+        % end
     end
 
     % --- BOTTOM ROW: Modal Participation (Floquet + FFT vs Hill Matrix) ---
@@ -370,60 +382,65 @@ for w_idx = 1 %:length(w_values)
             col = color_map(idx, :);
             if useK, col = 'k'; end
 
-            plot(ax, eps_nan, phi_nan, '-', 'Color', col, 'LineWidth', 1.6, 'DisplayName', lbl);
+            plot(ax, eps_nan, phi_nan, '-', 'Color', col, 'LineWidth', lw, 'DisplayName', lbl);
         end
 
         xlim(ax, [0, eps_end]);
         grid(ax, 'on'); box(ax, 'on');
-        title(ax, part_titles{s}, 'FontSize', 11.5, 'Interpreter', 'latex');
-        xlabel(ax, '$\epsilon$', 'FontSize', 12, 'Interpreter', 'latex');
-        ylabel(ax, 'Modal Participation $\phi_m$', 'FontSize', 12, 'Interpreter', 'latex');
-        set(ax, 'TickLabelInterpreter', 'latex');
+        if titleOff == 0
+            title(ax, part_titles{s}, 'FontSize', fs, 'Interpreter', 'latex');
+        end
+        xlabel(ax, 'Amplification factor $\epsilon$', 'FontSize', fs, 'Interpreter', 'latex');
+        ylabel(ax, 'Modal Participation $\phi_m$', 'FontSize', fs, 'Interpreter', 'latex');
+        set(ax, 'TickLabelInterpreter', 'latex', 'FontSize', fs);
 
         if abs(w - 0.3) < 1e-3
             ylim(ax, [0, 1.0]);
-            text(ax, 0.12, 0.85, '[+0]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.18, 0.12, '[-1]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.50, 0.40, '[-1/+0]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.80, 0.14, '[-2/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 2.50, 0.05, '[-3/+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 4.30, 0.28, '[+0]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 4.30, 0.20, '[-1/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 4.30, 0.13, '[-2/+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 4.30, 0.04, '[-3/+3]', 'FontSize', 9, 'Interpreter', 'latex');
+            text(ax, 0.12, 0.85, '[+0]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.18, 0.12, '[-1]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.50, 0.40, '[-1/+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.80, 0.14, '[-2/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 2.50, 0.05, '[-3/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 4.30, 0.28, '[+0]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 4.30, 0.20, '[-1/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 4.30, 0.13, '[-2/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 4.30, 0.04, '[-3/+3]', 'FontSize', fs1, 'Interpreter', 'latex');
         elseif abs(w - 0.5) < 1e-3
             ylim(ax, [0, 0.55]);
-            text(ax, 1.20, 0.40, '[-1/+0]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.50, 0.14, '[-2/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 2.20, 0.04, '[-3/+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.25, 0.30, '[-1/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.35, 0.19, '[+0]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.35, 0.11, '[-2/+2]', 'FontSize', 9, 'Interpreter', 'latex');
+            text(ax, 1.20, 0.40, '[-1/+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.50, 0.14, '[-2/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 2.20, 0.04, '[-3/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.25, 0.30, '[-1/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.35, 0.19, '[+0]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.35, 0.11, '[-2/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
         elseif abs(w - 0.7) < 1e-3
             ylim(ax, [0, 1.0]);
-            text(ax, 0.18, 0.78, '[-1]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 0.22, 0.16, '[+0]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.20, 0.40, '[-1/+0]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.50, 0.15, '[-2/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 1.80, 0.04, '[-3/+2]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 2.90, 0.30, '[-1/+1]', 'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.10, 0.20, '[+0]',    'FontSize', 9, 'Interpreter', 'latex');
-            text(ax, 3.10, 0.12, '[-2/+2]', 'FontSize', 9, 'Interpreter', 'latex');
+            text(ax, 0.18, 0.78, '[-1]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 0.22, 0.16, '[+0]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.20, 0.40, '[-1/+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.50, 0.15, '[-2/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 1.80, 0.04, '[-3/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 2.90, 0.30, '[-1/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.10, 0.20, '[+0]',    'FontSize', fs1, 'Interpreter', 'latex');
+            text(ax, 3.10, 0.12, '[-2/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
         end
 
-        if s == 2 && ~useK
-            legend(ax, 'Location', 'northeastoutside', 'Interpreter', 'latex', 'FontSize', 9);
-        end
+        % if s == 2 && ~useK && ~titleOff
+        %     legend(ax, 'Location', 'northeastoutside', 'Interpreter', 'latex', 'FontSize', fs1);
+        % end
     end
 
-    sgtitle(sprintf('Mathieu (%s, $w=%s$): $\\Delta f_{\\max}=%.1e$, $\\Delta\\phi_{\\max}=%.1e$ | CPU: ODE $=%.2f\\,\\mathrm{s}$, Hill $=%.2f\\,\\mathrm{s}$ ($%.1f\\times$)', ...
-        ode_str, w_str, max_freq_diff, max_part_diff, cpu_time_ode, cpu_time_hill, speedup), ...
-        'Interpreter', 'latex', 'FontSize', 13);
+    if titleOff == 0
+        sgtitle(sprintf('Mathieu (%s, $w=%s$): $\\Delta f_{\\max}=%.1e$, $\\Delta\\phi_{\\max}=%.1e$ | CPU: ODE $=%.2f\\,\\mathrm{s}$, Hill $=%.2f\\,\\mathrm{s}$ ($%.1f\\times$)', ...
+            ode_str, w_str, max_freq_diff, max_part_diff, cpu_time_ode, cpu_time_hill, speedup), ...
+            'Interpreter', 'latex', 'FontSize', fs);
+    end
 
-    % --- Export Figures (.png and .svg) & Multi-Sheet Excel / MAT ---
+    % --- Export Figures (.png, .svg, and .eps) & Multi-Sheet Excel / MAT ---
     baseName = strrep(sprintf('Mathieu_All4_Floquet_vs_Hill_%s_w%1.1f', K_style, w), '.', 'p');
     print(fig, fullfile(fDirComp, [baseName, '.png']), '-dpng', '-r300');
     print(fig, fullfile(fDirComp, [baseName, '.svg']), '-dsvg');
+    print(fig, fullfile(fDirComp, [baseName, '.eps']), '-depsc');
 
     colNames = {'Epsilon', 'm_neg_4', 'm_neg_3', 'm_neg_2', 'm_neg_1', 'm_0', 'm_1', 'm_2', 'm_3', 'm_4'};
     writetable(array2table([eps_vals, freq_floquet], 'VariableNames', colNames), fullfile(dDir, [baseName, '.xlsx']), 'Sheet', 'Freq_Floquet');
@@ -438,8 +455,8 @@ end
 etaMat = cell2mat(eta_H_cell(:,1)');      % 62 x 400
 [nEig, nEta] = size(etaMat);
 
-etaVec  = 1:nEta;                         % replace with your actual eta values if you have them
-etaGrid = repmat(etaVec(:).', nEig, 1);   % 62 x 400, same eta for every eigenvalue in a column
+etaVec  = 1:nEta;
+etaGrid = repmat(etaVec(:).', nEig, 1);
 
 % 1) Complex plane, coloured by eta
 figure(100); clf
@@ -450,17 +467,15 @@ colorbar; xlabel('Re(s)'); ylabel('Im(s)'); grid on
 figure(101); clf
 subplot(2,1,1)
 plot(etaVec, imag(etaMat).', 'k.', 'MarkerSize', 4); ylabel('Im(s)'); grid on
-ylim([-3 3])                              % edges of the Hill spectrum are truncation artefacts
+ylim([-3 3])
 subplot(2,1,2)
 plot(etaVec, real(etaMat).', 'k.', 'MarkerSize', 4); ylabel('Re(s)'); xlabel('\eta'); grid on
 
-
-mMat = zeros(size(etaMat));                          % 62 x 400
+mMat = zeros(size(etaMat));
 for k = 1:size(etaMat,2)
-    [V, S] = eig(H_cell{k});
-    [mMat(:,k), ~] = hill_m_factor(diag(S), V, N, 2, Omega);
+    [V, S] = eig(H_cell{k, 1});
+    [mMat(:,k), ~] = hill_m_factor(diag(S), V, N_harm, 2, Omega);
 end
-
 
 % =========================================================================
 % --- Print & Export Overall Benchmark Summary Table ---
@@ -476,8 +491,6 @@ save(fullfile(dDir, 'Benchmark_Summary_ODE_vs_Hill.mat'), 'summaryTable');
 
 
 function [m, omega] = hill_m_factor_cs(eta, V, N_harm, Omega, nSamp)
-% m in steps of 0.5 for each Hill eigenvector, cos/sin layout:
-% q = [a0; a1; b1; a2; b2; ...], x(t) = exp(eta t) * (a0 + sum a_n cos(n Omega t) + b_n sin(n Omega t))
 if nargin < 5 || isempty(nSamp), nSamp = 64*(2*N_harm+1); end
 dim = 2*N_harm + 1;
 T   = 2*pi/Omega;
@@ -489,16 +502,16 @@ eta = eta(:);
 omega = zeros(numel(eta),1);
 for i = 1:numel(eta)
     q  = V(1:dim, i);
-    qt = q(1) + q(2:2:end).'*C + q(3:2:end).'*S;      % periodic part q(t)
-    z  = exp(1i*imag(eta(i))*t) .* qt;               % Floquet solution, decay removed
+    qt = q(1) + q(2:2:end).'*C + q(3:2:end).'*S;
+    z  = exp(1i*imag(eta(i))*t) .* qt;
     mu = exp(eta(i)*T);
-    if abs(imag(mu)) < 1e-6*abs(mu)                  % real multiplier (bubble)
+    if abs(imag(mu)) < 1e-6*abs(mu)
         [~, k] = max(abs(z));
         x  = real(z*exp(-1i*angle(z(k))));
         x  = x(1:end-1);
         sx = sign(x); sx(sx==0) = 1;
         omega(i) = sum(sx(1:end-1) ~= sx(2:end))*pi/T;
-    else                                             % complex multiplier
+    else
         th = unwrap(angle(z));
         omega(i) = (th(end) - th(1))/T;
     end
@@ -507,63 +520,34 @@ m = sign(omega) .* floor(2*abs(omega)/Omega + 1e-6)/2;
 end
 
 
-
-
-
 function [m, omega] = hill_m_factor(s, V, N, nx, Omega, posIdx, nSamp)
-% HILL_M_FACTOR  Multiplication factor m (steps of 0.5) for each Hill eigenvector.
-%
-%   [m, omega] = hill_m_factor(s, V, N, nx, Omega)
-%   [m, omega] = hill_m_factor(s, V, N, nx, Omega, posIdx, nSamp)
-%
-%   s      : Hill eigenvalues, vector (e.g. s = diag(S) from [V,S] = eig(H))
-%   V      : Hill eigenvectors, one per column
-%   N      : truncation order, harmonics j = -N..N
-%   nx     : number of states (2 for the damped Mathieu equation)
-%   Omega  : fundamental frequency of the periodicity (T = 2*pi/Omega)
-%   posIdx : state index of the position coordinate (default 1)
-%   nSamp  : time samples per period (default 64*(2N+1))
-%
-%   m      : sign(omega) * floor(2*|omega|/Omega)/2, i.e. steps of 0.5
-%   omega  : rotation frequency of the reconstructed Floquet solution
-%
-%   Assumed layout of each eigenvector: blocks of nx states ordered by
-%   harmonic j = -N, ..., N, with x(t) = exp(s t) * sum_j c_j exp(1i*j*Omega*t).
-%   If your H uses the opposite sign (A0 + 1i*j*Omega*I on the diagonal),
-%   set js = +(-N:N) to js = -(-N:N) below.
-%
-%   Valid for scalar (damped) Hill/Mathieu equations. For multi-DOF systems
-%   the result is a heuristic.
-
 if nargin < 6 || isempty(posIdx), posIdx = 1; end
 if nargin < 7 || isempty(nSamp),  nSamp  = 64*(2*N+1); end
 
 s   = s(:);
 T   = 2*pi/Omega;
-js  = (-N:N);                                    % harmonic indices
-t   = linspace(0, T, nSamp+1);                   % one period incl. endpoint
-E   = exp(1i*Omega*js.' * t);                    % (2N+1) x (nSamp+1)
-tolReal = 1e-6;                                  % real-multiplier detection
-tolFloor = 1e-6;                                 % protects exact k/2 values
+js  = (-N:N);
+t   = linspace(0, T, nSamp+1);
+E   = exp(1i*Omega*js.' * t);
+tolReal = 1e-6;
+tolFloor = 1e-6;
 
 nEig  = numel(s);
 omega = zeros(nEig,1);
 
 for i = 1:nEig
-    c  = V(posIdx:nx:end, i).';                  % position coefficients c_j
-    z  = exp(1i*imag(s(i))*t) .* (c * E);        % Floquet solution (decay removed)
-    mu = exp(s(i)*T);                            % characteristic multiplier
+    c  = V(posIdx:nx:end, i).';
+    z  = exp(1i*imag(s(i))*t) .* (c * E);
+    mu = exp(s(i)*T);
 
     if abs(imag(mu)) < tolReal*abs(mu)
-        % real multiplier (bubble): count zeros of the real solution on [0,T)
         [~, k] = max(abs(z));
-        x = real(z * exp(-1i*angle(z(k))));      % remove constant phase
-        x = x(1:end-1);                          % [0,T), no wrap-around
+        x = real(z * exp(-1i*angle(z(k))));
+        x = x(1:end-1);
         sx = sign(x); sx(sx == 0) = 1;
         nZeros  = sum(sx(1:end-1) ~= sx(2:end));
         omega(i) = nZeros*pi/T;
     else
-        % complex multiplier: winding of z over one period
         th = unwrap(angle(z));
         omega(i) = (th(end) - th(1))/T;
     end

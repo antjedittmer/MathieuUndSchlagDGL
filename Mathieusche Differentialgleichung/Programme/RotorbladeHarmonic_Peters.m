@@ -4,19 +4,39 @@ clear; clc; close all;
 
 % --- Setup for Saving ---
 fDir = 'figureFolder'; % Folder for figures
-if ~isdir(fDir) %#ok<ISDIR>
+if ~isfolder(fDir)
     mkdir(fDir)
 end
 fDirPeters = fullfile(fDir,'figureFolderPeters'); % Subfolder specific to Peters' plots
-if ~isdir(fDirPeters) %#ok<ISDIR>
+if ~isfolder(fDirPeters)
     mkdir(fDirPeters)
 end
 
 % --- NEW: Setup for Data Saving ---
 dDir = 'dataFolder'; % Folder for Excel and .mat files
-if ~isdir(dDir)
+if ~isfolder(dDir)
     mkdir(dDir)
 end
+
+% Plotting style selection
+K = 'ColoredLines';
+% K = 'BlackLines';
+useK = strcmp(K,'BlackLines');
+
+if strcmp(version('-release'), '2023a')
+    pos0 = [338   144   859   517]; % Default position of R2026a
+else
+    pos0 = get(groot, 'DefaultFigurePosition');
+end
+
+color_map = lines(7);
+color_map = [0*ones(1,3); color_map; 0.5*ones(1,3)];
+
+titleOff = 1; % 1: hide title & legend for LaTeX report, 0: show in MATLAB
+fs = 16;      % Font size for plots
+fs1 = 14;     % Font size for annotations & legend
+line_style = '-';
+lw = 1.5;
 
 % --- Global Parameters ---
 p_sq   = 1.0^2;
@@ -100,13 +120,16 @@ for g_idx = 1:length(gamma_list)
     end
 
     % --- Plotting for current gamma ---
-    fig = figure('Color','w','Position', [100 100 1200 600]);
+    fig = figure('Color', 'w');
+    fig.Position = [pos0(1:2), pos0(3), pos0(4)];
     hold on;
-    color_map = lines(length(m_range));
-    color_map = [color_map(1:7,:); 0 0 0; 0.5 0.5 0.5];
+
+    current_cmap = color_map;
+    if length(m_range) > size(current_cmap, 1)
+        current_cmap = lines(length(m_range));
+    end
 
     jump_threshold = 0.2;
-    colors = lines(length(m_range));
 
     for i = 1:length(m_range)
         phi_for_m = participation_matrix(:, i);
@@ -120,56 +143,67 @@ for g_idx = 1:length(gamma_list)
         end
 
         m_val = m_range(i);
-        plot(mu_nan, phi_nan, '-', 'Color', color_map(i,:), 'LineWidth', 2, ...
-            'DisplayName', sprintf('$m = %+d$', m_val));
+        if useK == 1
+            plot(mu_nan, phi_nan, line_style, 'Color', 'k', 'LineWidth', lw, ...
+                'DisplayName', sprintf('$m = %+d$', m_val));
+        else
+            plot(mu_nan, phi_nan, line_style, 'Color', current_cmap(i,:), 'LineWidth', lw, ...
+                'DisplayName', sprintf('$m = %+d$', m_val));
+        end
     end
 
     % --- Apply Gamma-Specific Annotations ---
     if gamma == 12.0
-        text(1.51, 0.05, '$[-4/+4]$',    'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(1.22, 0.09, '$[-3/+3]$',    'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(1.19, 0.15, '$[-2/+2]$',    'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(1.6,  0.2, '$[-1/+1]$',     'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(0.15, 0.26, '$[+0]$',       'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(0.6,  0.03, '$[-4/+3]$',    'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.5,  0.07, '$[-3/+2]$',    'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.5,  0.20, '$[-2/+1]$',    'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.60, 0.31, '$[-1/+0]$',    'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.21, 0.46, '$[-1]$',       'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+        text(1.51, 0.05, '$[-4/+4]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.22, 0.09, '$[-3/+3]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.19, 0.15, '$[-2/+2]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.60, 0.20, '$[-1/+1]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.15, 0.26, '$[+0]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.60, 0.03, '$[-4/+3]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.50, 0.07, '$[-3/+2]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.50, 0.20, '$[-2/+1]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.60, 0.31, '$[-1/+0]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.21, 0.46, '$[-1]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
     elseif gamma == 9.6
-        text(1.5, 0.04, '$[-4/+4]$', 'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(1.4, 0.08, '$[-3/+3]$', 'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(1.7, 0.17, '$[-2/+2]$', 'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(1.5, 0.23, '$[-1/+1]$', 'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(0.4, 0.2, '$[+0]$', 'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(1.9, 0.12, '$[+0]$', 'Interpreter', 'latex', 'FontSize', 14, 'FontWeight', 'bold');
-        text(0.6, 0.45, '$[-1]$', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.7, 0.23, '$[+1]$', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.3, 0.07, '$[+1]$', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.6, 0.14, '$[-2]$', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.7, 0.09, '$[+2]$', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+        text(1.50, 0.04, '$[-4/+4]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.40, 0.08, '$[-3/+3]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.70, 0.17, '$[-2/+2]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.50, 0.23, '$[-1/+1]$', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.40, 0.20, '$[+0]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.90, 0.12, '$[+0]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.60, 0.45, '$[-1]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.70, 0.23, '$[+1]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.30, 0.07, '$[+1]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.60, 0.14, '$[-2]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.70, 0.09, '$[+2]$',    'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
     end
 
     % Formatting
-    title(sprintf('Harmonic Participation (Rotor Flapping: $p=1.0, \\gamma=%.1f$)', gamma), ...
-        'Interpreter', 'latex', 'FontSize', 14);
-    xlabel('$\mu$', 'Interpreter', 'latex', 'FontSize', 12);
-    ylabel('Modal Participation', 'Interpreter', 'latex', 'FontSize', 12);
+    new_title = sprintf('Harmonic Participation (Rotor Flapping: $p=1.0, \\gamma=%.1f$)', gamma);
+    if titleOff == 0
+        title(new_title, 'Interpreter', 'latex', 'FontSize', fs);
+    end
+    xlabel('$\mu$', 'Interpreter', 'latex', 'FontSize', fs);
+    ylabel('Modal Participation', 'Interpreter', 'latex', 'FontSize', fs);
     grid on; box on;
-    legend('Location', 'northeastoutside', 'Interpreter', 'latex');
+    set(gca, 'TickLabelInterpreter', 'latex', 'FontSize', fs);
+    if ~useK && ~titleOff
+        legend('Location', 'northeastoutside', 'Interpreter', 'latex', 'FontSize', fs1);
+    end
     axis([0 mu_end 0 0.5]);
-    set(gca, 'TickLabelInterpreter', 'latex');
 
     % --- File Naming and Saving ---
     gStr = strrep(num2str(gamma), '.', 'p');
-    pngname = sprintf('PetersRotorParticipation_p1p0_gamma%s', gStr);
+    baseName = sprintf('PetersRotorParticipation_p1p0_gamma%s', gStr);
 
-    print(fig, fullfile(fDirPeters, [pngname, '.png']), '-dpng', '-r300');
+    print(fig, fullfile(fDirPeters, [baseName, '.png']), '-dpng', '-r300');
+    print(fig, fullfile(fDirPeters, [baseName, '.svg']), '-dsvg');
+    print(fig, fullfile(fDirPeters, [baseName, '.eps']), '-depsc');
 
     % Save Data
     data_table = [(0:length(mu_vals)-1)', mu_vals(:), participation_matrix];
-    writematrix(data_table, fullfile(dDir, [pngname, '.xlsx']));
-    save(fullfile(dDir, [pngname, '.mat']), 'mu_vals', 'participation_matrix', 'm_range');
+    writematrix(data_table, fullfile(dDir, [baseName, '.xlsx']));
+    save(fullfile(dDir, [baseName, '.mat']), 'mu_vals', 'participation_matrix', 'm_range');
 
     fprintf('Done with gamma = %.1f\n\n', gamma);
 end

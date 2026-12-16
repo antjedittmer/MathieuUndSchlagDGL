@@ -21,6 +21,21 @@ dDir = fDirPeters;
 K_style = 'ColoredLines'; % Change to 'BlackLines' for monochrome paper style
 useK = strcmp(K_style, 'BlackLines');
 
+if strcmp(version('-release'), '2023a')
+    pos0 = [338   144   859   517]; % Default position of R2026a
+else
+    pos0 = get(groot, 'DefaultFigurePosition');
+end
+
+color_map = lines;
+color_map = [0*ones(1,3); color_map(1:7,:); 0.5*ones(1,3)];
+
+titleOff = 1; % 1: hide title & legend for LaTeX report, 0: show in MATLAB
+fs = 16;      % Font size for plots
+fs1 = 14;     % Font size for branch annotations
+line_style = '-';
+lw = 1.5;
+
 % -----------------------------------------------------------------------
 % --- Global Parameters ---
 % -----------------------------------------------------------------------
@@ -102,24 +117,17 @@ for w = w_values
         eps_val = eps_vals(k);
         K = K_base + eps_val * K_eps;
         
-        % Linearized companion eigenvalue problem for Eq. 6 (JAHS 2011 & AHS 2009):
-        %   A_comp * [v; eta*v] = eta * [v; eta*v]
-        % Eigenvector v = [a0, a1, b1, ..., aN, bN]^T gives the real Fourier
-        % coefficients of periodic modulator A(t) (Eq. 5 in JAHS 2011 & AHS 2009)
         A_comp = [Z_dim, I_dim; -K, -G];
         [V_comp, D_comp] = eig(A_comp);
         eta = diag(D_comp);
         
         % 1. Identify converged basis frequency omega0 in [0, Omega/2]
-        %    (JAHS 2011 p. 032001-6; AHS 2009 p. 10)
         imag_all = imag(eta) / Omega;
         folded = mod(abs(imag_all), Omega);
         folded(folded > Omega/2) = Omega - folded(folded > Omega/2);
         omega0 = median(folded);
         
         % 2. Select positive basis root eta = +sigma + i*omega0 (0 <= omega0 <= Omega/2)
-        %    (JAHS 2011 p. 032001-6; AHS 2009 pp. 10-11: both stable/unstable roots
-        %     share identical harmonic magnitudes |c_n|)
         valid_idx = find(imag_all >= -1e-7 & imag_all <= (Omega/2 + 1e-7) & real(eta) >= -1e-7);
         if isempty(valid_idx)
             valid_idx = find(imag_all >= -1e-7 & imag_all <= (Omega/2 + 1e-7));
@@ -128,32 +136,26 @@ for w = w_values
         chosen_idx = valid_idx(best_sub);
         
         % Top half of companion eigenvector contains {a0, a1, b1, ..., aN, bN}^T
-        % (Eq. 5 & Eq. 6 in JAHS 2011 & AHS 2009)
         v = V_comp(1:dim, chosen_idx);
         
-        % 3. Convert real Fourier coefficients (a_n, b_n) (Eq. 5) into complex
-        %    Fourier coefficients c_n of A(t) = sum_{n=-N}^N c_n * exp(i*n*Omega*t)
-        %    (Eq. 16 in JAHS 2011; Eq. 29 in AHS 2009)
-        c_neg = zeros(N, 1); % n = -1, -2, ..., -N
-        c_pos = zeros(N, 1); % n = +1, +2, ..., +N
-        c_0   = v(1);        % n = 0 (a0)
+        % 3. Convert real Fourier coefficients (a_n, b_n) into complex c_n
+        c_neg = zeros(N, 1);
+        c_pos = zeros(N, 1);
+        c_0   = v(1);
         
         for n = 1:N
             a_n = v(2*n);
             b_n = v(2*n + 1);
-            c_pos(n) = 0.5 * (a_n - 1i * b_n); % Coefficient of exp(+i*n*Omega*t)
-            c_neg(n) = 0.5 * (a_n + 1i * b_n); % Coefficient of exp(-i*n*Omega*t)
+            c_pos(n) = 0.5 * (a_n - 1i * b_n);
+            c_neg(n) = 0.5 * (a_n + 1i * b_n);
         end
         
         % 4. Compute normalized modal participation factors phi_n so sum(phi_n) = 1.0
-        %    (Eq. 17 & p. 032001-6 in JAHS 2011; Eq. 30 & p. 10 in AHS 2009)
         total_mag = abs(c_0) + sum(abs(c_pos)) + sum(abs(c_neg));
         phi_0   = abs(c_0)   / total_mag;
         phi_pos = abs(c_pos) / total_mag;
         phi_neg = abs(c_neg) / total_mag;
         
-        % Store participation factors by integer label [n]
-        % (JAHS 2011 p. 032001-6; AHS 2009 pp. 10-11)
         for m = m_range
             if m == 0
                 part_by_branch.m_0(k) = phi_0;
@@ -183,16 +185,16 @@ for w = w_values
     
     % --- Plotting ---
     aFig = figure;
-    pos0 = get(0, 'defaultFigurePosition');
-    aFig.Position = [pos0(1:2), 1.4*pos0(3), pos0(4)];
+    aFig.Position = [pos0(1:2), pos0(3), pos0(4)];
     hold on;
     
-    color_map = [lines(7); 0 0 0; 0.5 0.5 0.5];
     w_str = num2str(w, '%1.1f');
-    title(['Harmonic Participation (Hill Matrix, $N=', num2str(N), '$): $w = ', w_str, '$, $\Omega = 1$\,rad/s'], ...
-        'FontSize', 13, 'Interpreter', 'latex');
-    xlabel('$\epsilon$', 'FontSize', 14, 'Interpreter', 'latex');
-    ylabel('Modal Participation $\phi_n$', 'FontSize', 14, 'Interpreter', 'latex');
+    new_title = ['Harmonic Participation (Hill Matrix, $N=', num2str(N), '$): $w = ', w_str, '$, $\Omega = 1$\,rad/s'];
+    if titleOff == 0
+        title(new_title, 'FontSize', fs, 'Interpreter', 'latex');
+    end
+    xlabel('Amplification factor $\epsilon$', 'FontSize', fs, 'Interpreter', 'latex');
+    ylabel('Modal Participation $\phi_n$', 'FontSize', fs, 'Interpreter', 'latex');
     
     idx = 1;
     for m = m_range
@@ -203,60 +205,61 @@ for w = w_values
         end
         lbl = sprintf('$[%+d]$', m);
         
-        if useK
-            plot(eps_vals, part_by_branch.(fname), 'LineWidth', 1.4, ...
-                'Color', 'k', 'DisplayName', lbl);
+        if useK == 1
+            plot(eps_vals, part_by_branch.(fname), line_style, ...
+                'LineWidth', lw, 'Color', 'k', 'DisplayName', lbl);
         else
-            plot(eps_vals, part_by_branch.(fname), 'LineWidth', 1.6, ...
-                'Color', color_map(idx,:), 'DisplayName', lbl);
+            plot(eps_vals, part_by_branch.(fname), line_style, ...
+                'LineWidth', lw, 'Color', color_map(idx,:), 'DisplayName', lbl);
         end
         idx = idx + 1;
     end
     
     grid on;
-    set(gca, 'TickLabelInterpreter', 'latex');
-    if ~useK
-        legend('Location', 'northeastoutside', 'Interpreter', 'latex', 'FontSize', 11);
+    set(gca, 'TickLabelInterpreter', 'latex', 'FontSize', fs);
+    if ~useK && ~titleOff
+        legend('Location', 'northeastoutside', 'Interpreter', 'latex', 'FontSize', fs1);
     end
     
     % --- Case-Specific Y-Limits & Branch Annotations ---
-    % Note: Combined branches (e.g. [-1/+0]) are plotted at half value per arm
-    %       (JAHS 2011 p. 032001-7; AHS 2009 p. 12)
     if abs(w - 0.3) < 1e-3
-        % Matches Fig. 7 (AHS 2009, p. 20)
-        ylim([0, 1.0]);
-        text(0.12, 0.85, '[+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(0.18, 0.12, '[-1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(1.50, 0.40, '[-1/+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(1.80, 0.14, '[-2/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(2.50, 0.05, '[-3/+2]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(4.30, 0.28, '[+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(4.30, 0.20, '[-1/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(4.30, 0.13, '[-2/+2]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(4.30, 0.04, '[-3/+3]', 'FontSize', 10, 'Interpreter', 'latex');
+        y_top = 1.0;
+        text(0.12, 0.85, '[+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(0.18, 0.12, '[-1]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(1.50, 0.40, '[-1/+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(1.80, 0.14, '[-2/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(2.50, 0.05, '[-3/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(4.30, 0.28, '[+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(4.30, 0.20, '[-1/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(4.30, 0.13, '[-2/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(4.30, 0.04, '[-3/+3]', 'FontSize', fs1, 'Interpreter', 'latex');
     elseif abs(w - 0.5) < 1e-3
-        % Matches Fig. 11 (AHS 2009, p. 22)
-        ylim([0, 0.55]);
-        text(1.20, 0.40, '[-1/+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(1.50, 0.14, '[-2/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(2.20, 0.04, '[-3/+2]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.25, 0.30, '[-1/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.35, 0.19, '[+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.35, 0.11, '[-2/+2]', 'FontSize', 10, 'Interpreter', 'latex');
+        y_top = 0.55;
+        text(1.20, 0.40, '[-1/+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(1.50, 0.14, '[-2/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(2.20, 0.04, '[-3/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(3.25, 0.30, '[-1/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(3.35, 0.19, '[+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(3.35, 0.11, '[-2/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
     elseif abs(w - 0.7) < 1e-3
-        % Matches Fig. 3 (JAHS 2011, p. 032001-7) & Fig. 9 (AHS 2009, p. 21)
-        ylim([0, 1.0]);
-        text(0.18, 0.78, '[-1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(0.22, 0.16, '[+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(1.20, 0.40, '[-1/+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(1.50, 0.15, '[-2/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(1.80, 0.04, '[-3/+2]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(2.90, 0.30, '[-1/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.10, 0.20, '[+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.10, 0.12, '[-2/+2]', 'FontSize', 10, 'Interpreter', 'latex');
+        y_top = 1.0;
+        text(0.18, 0.78, '[-1]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(0.22, 0.16, '[+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(1.20, 0.40, '[-1/+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(1.50, 0.15, '[-2/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(1.80, 0.04, '[-3/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(2.90, 0.30, '[-1/+1]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(3.10, 0.20, '[+0]', 'FontSize', fs1, 'Interpreter', 'latex');
+        text(3.10, 0.12, '[-2/+2]', 'FontSize', fs1, 'Interpreter', 'latex');
     end
     
-    % Save SVG
+    set(gca, 'YLim', [0, y_top]);
+    
+    % Save SVG and EPS
     svgname = strrep(sprintf('PetersHillParticipation%s_w%1.1f', K_style, w), '.', 'dot');
-    print(fullfile(fDirPeters, [svgname, '.svg']), '-dsvg');
+    svgfile = fullfile(fDirPeters, [svgname, '.svg']);
+    print(svgfile, '-dsvg');
+    
+    epsfile = fullfile(fDirPeters, [svgname, '.eps']);
+    print(epsfile, '-depsc');
 end
