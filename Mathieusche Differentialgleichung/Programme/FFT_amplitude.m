@@ -2,11 +2,19 @@
 clear; clc; close all;
 
 % --- Parameters ---
-w = 0.3; % parameter w: x'' - (w + eps cos(Psi)) x = 0
+w = 0.3; % parameter w: x'' - (w^2 + eps sin(Psi)) x = 0
 defaultPos = 1; % Switch: 1 (default): normal figure position, 0: AI pos.
-pos0 = get(groot, 'DefaultFigurePosition'); %[338   144   859   517]; % Default position of R2026a
+if strcmp(version('-release'), '2023a')
+    pos0 = [338   144   859   517]; % Default position of R2026a
+else
+    pos0 = get(groot, 'DefaultFigurePosition'); %
+end
+
 titleOff = 1;
-fs = 12; % Font size for plots
+fs = 16; % Font size for plots
+
+
+
 Omega = 1.0;
 T = 2*pi / Omega;
 eps_vals = [0, 0.15, 0.5, 3.25, 3.8];
@@ -141,7 +149,7 @@ for idx = 1:len_eps
     end
 end
 
-xlabel('Harmonic Index $m$', 'Interpreter', 'latex', 'FontSize',fs);
+xlabel('Harmonic index $m$', 'Interpreter', 'latex', 'FontSize',fs);
 if ~titleOff
 sgtitle(sprintf('Harmonic Participation Spectrum for $\\omega = %g$', w), 'Interpreter', 'latex', 'FontSize', fs);
 end

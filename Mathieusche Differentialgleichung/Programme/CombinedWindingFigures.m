@@ -21,7 +21,7 @@ t0      = 0;
 tspan = t0:0.0001:T;
 
 % Parameter values
-nu_squared_vals = [2, 5];
+nu_squared_vals = [2, 5.5];
 
 % Initial conditions
 % First column: e1 = [1; 0]

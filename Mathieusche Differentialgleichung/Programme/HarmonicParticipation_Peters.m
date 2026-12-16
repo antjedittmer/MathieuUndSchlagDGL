@@ -35,6 +35,23 @@ w_values = [0.3, 0.5, 0.7];
 K = 'ColoredLines';
 % K = 'BlackLines';
 useK = strcmp(K,'BlackLines');
+line_color = 'k';
+
+if strcmp(version('-release'), '2023a')
+    pos0 = [338   144   859   517]; % Default position of R2026a
+else
+    pos0 = get(groot, 'DefaultFigurePosition'); %
+end
+ 
+
+color_map = lines;
+color_map = [0*ones(1,3); color_map(1:7,:);0.5*ones(1,3)];
+
+titleOff = 1;
+fs = 16; % Font size for plots
+fs1 = 14;
+line_style = '-';
+lw = 1.5;
 
 for w = w_values
     w_sq = w^2;
@@ -171,7 +188,7 @@ for w = w_values
             [~, idxMin] = min(abs(frequencies - target_freq));
 
             % Extract the magnitude |c_n| as defined in Eq. 17b
-            freq_vec(idx)=frequencies(idxMin);
+            freq_vec(idx) = frequencies(idxMin);
             harmonic_magnitudes_raw(idx) = abs(C(idxMin));
         end
 
@@ -208,22 +225,20 @@ for w = w_values
     % --- Plotting Section  ---
     % -----------------------------------------------------------------------
     aFig = figure('Color','w','Units','pixels');
-    pos0 = get(0,'defaultFigurePosition'); 
-    aFig.Position = [pos0(1:2), 1.4*pos0(3), pos0(4)];
+    aFig.Position = [pos0(1:2), pos0(3), pos0(4)];
         
     hold on;
     ode_str = '$\ddot{x}(t) + (w^2 + \epsilon\sin(\Omega t)) x(t) = 0$';
 
     new_title = ['Harmonic participation: ', ode_str, ', $w = ', w_str, ', \Omega = 1$\,rad/s'];
-    title(new_title, 'Interpreter', 'latex');
-    xlabel('$\epsilon$', 'FontSize', 14, 'Interpreter', 'latex');
-    ylabel('Modal Participation', 'FontSize', 14, 'Interpreter', 'latex');
+    if titleOff == 0, title(new_title, 'Interpreter', 'latex'); end
+    xlabel('Amplification factor $\epsilon$', 'FontSize', fs, 'Interpreter', 'latex');
+    ylabel('Modal Participation $\phi$', 'FontSize', fs, 'Interpreter', 'latex');
     grid on;
-    set(gca, 'TickLabelInterpreter', 'latex', 'FontSize', 12);
+    set(gca, 'TickLabelInterpreter', 'latex', 'FontSize', fs);
 
     jump_threshold = 0.2;
-    line_color = 'k';
-    line_style = '-';
+
 
     for idx = 1:length(m_range)
         m_val = m_range(idx);
@@ -250,41 +265,45 @@ for w = w_values
 
         % Set plotting styles and plot
         if ~useK, line_color = colors(idx,:); end
-        plot(eps_nan, phi_nan, line_style, 'Color', line_color, 'LineWidth', 1.5, 'DisplayName', freq_str);
+        plot(eps_nan, phi_nan, line_style, 'Color', line_color, 'LineWidth', lw, 'DisplayName', freq_str);
 
     end
     axis([0 eps_end 0 1.0]);
     set(gca, 'YTick', 0:0.2:1);
-    if ~useK
+    if ~useK && ~titleOff
         legend('Location', 'northeastoutside', 'Interpreter', 'latex');
     end
 
     % --- Annotate labels (Unchanged) ---
     if abs(w - 0.3) < 1e-6
-        text(0.25, 0.8, '[+0]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.35, 0.3, '[-1]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(1.3, 0.45, '[-1/+0]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(1.3, 0.15, '[-2/+1]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(1.7, 0.07, '[-3/+2]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(4.5, 0.18, '[-1/+1]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(4.5, 0.30, '[+0]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(4.0, 0.07, '[-3/+3]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(4.0, 0.15, '[-2/+2]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+        text(0.25, 0.8, '[+0]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.35, 0.3, '[-1]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.3, 0.45, '[-1/+0]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.3, 0.15, '[-2/+1]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.7, 0.07, '[-3/+2]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(4.5, 0.18, '[-1/+1]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(4.5, 0.30, '[+0]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(4.0, 0.07, '[-3/+3]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(4.0, 0.15, '[-2/+2]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
     elseif abs(w - 0.7) < 1e-6
-        text(0.25, 0.8, '[-1]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(0.50, 0.3, '[+0]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(1.3, 0.45, '[-1/+0]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(1.3, 0.20, '[-2/+1]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(1.7, 0.07, '[-3/+2]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(2.9, 0.3, '[-1/+1]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(2.7, 0.23, '[+0]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(3.0, 0.07, '[-3/+3]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
-        text(3.0, 0.15, '[-2/+2]', 'Interpreter', 'latex', 'FontSize', 12, 'FontWeight', 'bold');
+        text(0.25, 0.8, '[-1]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(0.50, 0.3, '[+0]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.3, 0.45, '[-1/+0]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.3, 0.20, '[-2/+1]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(1.7, 0.07, '[-3/+2]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(2.9, 0.3, '[-1/+1]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(2.7, 0.23, '[+0]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(3.0, 0.07, '[-3/+3]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
+        text(3.0, 0.15, '[-2/+2]', 'Interpreter', 'latex', 'FontSize', fs1, 'FontWeight', 'bold');
     end
     hold off;
     
+    %print(pngfile, '-dpng')
     pngfile = strrep(pngfile,'png','svg');
     print(pngfile, '-dsvg');
+
+    pngfile = strrep(pngfile,'svg','eps');
+    print(pngfile, '-depsc');
 end
 
 

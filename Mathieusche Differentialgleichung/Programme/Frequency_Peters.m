@@ -27,6 +27,22 @@ end
 K = 'ColoredLines';
 % K = 'BlackLines';
 useK = strcmp(K,'BlackLines');
+
+if strcmp(version('-release'), '2023a')
+    pos0 = [338   144   859   517]; % Default position of R2026a
+else
+    pos0 = get(groot, 'DefaultFigurePosition'); %
+end
+
+color_map = lines;
+color_map = [0*ones(1,3); color_map(1:7,:);0.5*ones(1,3)];
+
+titleOff = 0;
+fs = 16; % Font size for plots
+fs1 = 14;
+line_style = '-';
+lw = 1.5;
+
 % -----------------------------------------------------------------------
 % --- Parameters and Initialization ---
 % -----------------------------------------------------------------------
@@ -153,19 +169,20 @@ for w = w_values
     % --- Plotting (Original Code Continues) ---
     % -----------------------------------------------------------------------
     aFig = figure;
-    pos0 = get(0,'defaultFigurePosition');
     aFig.Position = [pos0(1:2), pos0(3), pos0(4)];
     
     hold on;
-    color_map = lines;
-    color_map = [color_map(1:7,:);0*ones(1,3);0.5*ones(1,3)];
     ode_str = '$\ddot{x}(t) + (w^2 + \epsilon\sin(\Omega t)) x(t) = 0$';
     w_str = num2str(w, '%1.1f');
     %new_title = {['Frequency\,vs.\,$\epsilon$: ', ode_str], ['$w = ', w_str, '$, $\Omega = 1$\,rad/s']};
     new_title = ['Frequency: ', ode_str, ', $w = ', w_str, '$, $\Omega = 1$\,rad/s'];
-    title(new_title, 'FontSize', 14, 'Interpreter', 'latex');
-    xlabel('$\epsilon$', 'FontSize', 14, 'Interpreter', 'latex'); %Multiplier of periodic coefficient 
-    ylabel('Frequency $\omega/\Omega$', 'FontSize', 14, 'Interpreter', 'latex');
+
+    if titleOff == 0
+        title(new_title, 'FontSize', fs, 'Interpreter', 'latex');
+    end
+    xlabel('Amplification factor $\epsilon$', 'FontSize', fs, 'Interpreter', 'latex'); %Multiplier of periodic coefficient 
+
+    ylabel('Frequency $\omega/\Omega$', 'FontSize', fs, 'Interpreter', 'latex');
     idx = 1;
     for m = m_range
       
@@ -183,47 +200,48 @@ for w = w_values
         y_data = results_by_branch.(field_name);
         current_color = color_map(idx, :);
         if useK == 1
-            plot(eps_vals, y_data, '.', 'Color','k', 'MarkerSize', 8, 'DisplayName', freq_str);
+            plot(eps_vals, y_data, line_style, 'Color','k', 'MarkerSize', 8, 'DisplayName', freq_str,'LineWidth', lw);
         else
-            plot(eps_vals, y_data, '.', 'Color', current_color, 'MarkerSize', 8, 'DisplayName', freq_str);
+            plot(eps_vals, y_data, line_style, 'Color', current_color, 'MarkerSize', 8, 'DisplayName', freq_str,'LineWidth', lw);
         end
         idx = idx + 1;
     end
     grid on;
-    set(gca, 'TickLabelInterpreter', 'latex');
-    if ~useK
+    set(gca, 'TickLabelInterpreter', 'latex','FontSize', fs);
+    if ~useK && ~titleOff
         %legend('Location', 'southoutside', 'Interpreter', 'latex','NumColumns',3,'FontSize', 11);
-        legend('Location', 'northeastoutside', 'Interpreter', 'latex','FontSize', 11);
+        legend('Location', 'northeastoutside', 'Interpreter', 'latex','FontSize', fs);
     end
 
     % --- Branch Label Annotations (Original Code) ---
     hold on;
-    text(0.05, 0.08, '[+0]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(0.05, 0.55, '[-1]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(0.05, 1.08, '[+1]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(0.05, 1.55, '[-2]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(0.05, 2.08, '[+2]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(0.05, 2.55, '[-3]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(0.05, 3.08, '[+3]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(0.05, 3.55, '[-4]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(1.2, 0.35, '[-1/+0]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(1.2, 1.35, '[-2/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(1.2, 2.35, '[-3/+2]', 'FontSize', 10, 'Interpreter', 'latex');
-    text(1.2, 3.35, '[-4/+3]', 'FontSize', 10, 'Interpreter', 'latex');
+    text(0.02, 0.08 + 0.05, '[+0]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(0.02, 0.55-0.05, '[-1]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(0.02, 1.08+ 0.05, '[+1]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(0.02, 1.55-0.05, '[-2]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(0.02, 2.08+ 0.05, '[+2]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(0.02, 2.55-0.05, '[-3]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(0.02, 3.08+ 0.05, '[+3]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(0.02, 3.55-0.05, '[-4]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(1.2, 0.35, '[-1/+0]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(1.2, 1.35, '[-2/+1]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(1.2, 2.35, '[-3/+2]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(1.2, 3.35, '[-4/+3]', 'FontSize', fs1 , 'Interpreter', 'latex');
     if abs(w - 0.3) < 0.001
-        text(4.0, 0.20, '[+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(4.0, 1.20, '[-1/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(4.0, 2.20, '[-2/+2]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(4.0, 3.20, '[-3/+3]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(4.0, 4.20, '[-4/+4]', 'FontSize', 10, 'Interpreter', 'latex');
+        text(4.0, 0.20, '[+0]', 'FontSize', fs1 , 'Interpreter', 'latex');
+        text(4.0, 1.20, '[-1/+1]', 'FontSize', fs1 , 'Interpreter', 'latex');
+        text(4.0, 2.20, '[-2/+2]', 'FontSize', fs1 , 'Interpreter', 'latex');
+        text(4.0, 3.20, '[-3/+3]', 'FontSize', fs1 , 'Interpreter', 'latex');
+        text(4.0, 4.20, '[-4/+4]', 'FontSize', fs1 , 'Interpreter', 'latex');
     elseif abs(w - 0.7) < 0.001
-        text(3.0, 0.20, '[+0]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.0, 1.20, '[-1/+1]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.0, 2.20, '[-2/+2]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.0, 3.20, '[-3/+3]', 'FontSize', 10, 'Interpreter', 'latex');
-        text(3.0, 4.20, '[-4/+4]', 'FontSize', 10, 'Interpreter', 'latex');
+        text(3.0, 0.20, '[+0]', 'FontSize', fs1 , 'Interpreter', 'latex');
+        text(3.0, 1.20, '[-1/+1]', 'FontSize', fs1 , 'Interpreter', 'latex');
+        text(3.0, 2.20, '[-2/+2]', 'FontSize', fs1 , 'Interpreter', 'latex');
+        text(3.0, 3.20, '[-3/+3]', 'FontSize', fs1 , 'Interpreter', 'latex');
+        text(3.0, 4.20, '[-4/+4]', 'FontSize', fs1 , 'Interpreter', 'latex');
     end
 
+set(gca,'Ylim', [-0.01,max(m)+0.501]);
    % Filename generation for saving the plot
     pngname = strrep(sprintf('PetersFrequency%s_w%1.1f',K,w),'.','dot');
     pngfile = fullfile(fDirPeters,[pngname,'.png']);
@@ -231,5 +249,8 @@ for w = w_values
 
     pngfile = strrep(pngfile,'png','svg');
     print(pngfile, '-dsvg');
+
+    pngfile = strrep(pngfile,'svg','eps');
+    print(pngfile, '-depsc');
 
 end
