@@ -161,7 +161,7 @@ for ig = 1:numel(gamma_values)
             'FontSize', fs, 'Interpreter', 'latex');
     end
     xlabel('Advance ratio $\mu$', 'FontSize', fs, 'Interpreter', 'latex');
-    ylabel('Frequency $\omega/\Omega$', 'FontSize', fs, 'Interpreter', 'latex');
+    ylabel('Frequency $\omega_m/\Omega$', 'FontSize', fs, 'Interpreter', 'latex');
 
     for i = 1:numel(m_range)
         if useK

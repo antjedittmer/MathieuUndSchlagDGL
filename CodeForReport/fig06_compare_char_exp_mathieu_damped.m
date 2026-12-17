@@ -152,7 +152,7 @@ hFig = gobjects(1, 4);
 % =======================================================================
 hFig(1) = figure(figNo); clf(hFig(1));
 set(hFig(1), 'Color', 'w', 'Name', 'Characteristic exponent: Peters vs Arnold');
-hFig(1).Position = [pos0(1:2), pos0(3), 1.6*pos0(4)];
+hFig(1).Position = [pos0(1:2), pos0(3), 1.5*pos0(4)];
 tiledlayout(4, 1, 'TileSpacing', 'tight');
 
 % Tile 1: characteristic exponent, imaginary part (Peters, Arnold) and real part
@@ -195,7 +195,7 @@ for i = 1:numel(m_range)
         'LineStyle', lsCell{mod(i-1, numel(lsCell)) + 1});
     hold on;
 end
-ylabel(L('Freq. branches $\omega_m/\Omega$', 'Freq. branches \omega_m/\Omega'));
+ylabel(L('Freq. $\omega_m/\Omega$', 'Freq. \omega_m/\Omega'));
 if ~titleOff
     title('Individual frequency branches');
     legend(legM, 'Location', 'northeastoutside');
@@ -237,13 +237,17 @@ for j = 1:2
     scatter(real_all(:, 1), omegaPlot{j}, 40, nu_vals, '*', ...
         'DisplayName', L('$\sigma_2 + i|\omega_2|$', '\sigma_2 + i|\omega_2|'));
     grid on;
-    xlabel(L('Real part characteristic exponent $\sigma$', 'Real part characteristic exponent \sigma'));
-    ylabel(L('Imaginary part characteristic exponent $\omega$', 'Imaginary part characteristic exponent \omega'));
+    xlabel(L('Real part of the characteristic exponent $\sigma$', 'Real part of the characteristic exponent \sigma'));
+    ylabel(L('Imaginary part of the characteristic exponent $\omega$', 'Imaginary part of the characteristic exponent \omega'));
     if ~titleOff
         title(['Real vs. imaginary part of the characteristic exponents (', titleStr{j}, ')']);
     end
     cb = colorbar;
     cb.Label.String = xlab;
+    cb.Label.Interpreter  = interp;              % colorbar label and ticks are not found by findall
+    cb.Label.FontSize     = fs;
+    cb.TickLabelInterpreter = interp;
+    cb.FontSize = fs;
     legend('Location', 'southoutside', 'Orientation', 'horizontal');
     legend boxoff
 
@@ -277,7 +281,7 @@ m_modpart = cumsum(m_modpart_raw);
 
 hFig(4) = figure(figNo + 3); clf(hFig(4));
 set(hFig(4), 'Color', 'w', 'Name', 'Floquet branch tracking');
-hFig(4).Position = [pos0(1:2), pos0(3), 1.4*pos0(4)];
+hFig(4).Position = [pos0(1:2), pos0(3), 1.6*pos0(4)];
 tiledlayout(4, 1, 'TileSpacing', 'tight');
 
 % Tile 1: frequency and peak detection
@@ -313,7 +317,7 @@ hold on;
 plot(nu_vals, sortedIndex(:, 2), 'b--', 'DisplayName', 'Second largest');
 plot(nu_vals, diffSorted, 'k', 'DisplayName', L('Change of gap $\Delta$', 'Change of gap \Delta'));
 plot(nu_vals(locsD), diffSorted(locsD), 'ko', 'MarkerFaceColor', 'k', 'DisplayName', L('Peaks of $\Delta$', 'Peaks of \Delta'));
-ylabel('Branch dynamics'); grid on; axis tight;
+ylabel(L('Max. $\phi_m$', 'Max. \phi_m')); grid on; axis tight;
 legend('Location', 'best', 'NumColumns', 2);
 
 % Tile 4: addition factor
@@ -321,7 +325,7 @@ nexttile;
 plot(nu_vals, m_bubble, 'Color', cl(1,:), 'LineWidth', 1.3, 'DisplayName', L('$m$ (bubble counting)', 'm (bubble counting)'));
 hold on;
 plot(nu_vals, m_modpart, '--', 'Color', cl(2,:), 'LineWidth', 1.3, 'DisplayName', L('$m$ (Peters)', 'm (Peters)'));
-ylabel(L('Addition factor $m$', 'Addition factor m')); grid on; axis tight;
+ylabel(L('Add. factor $m$', 'Add. factor m')); grid on; axis tight;
 xlabel(xlab);
 legend('Location', 'best');
 

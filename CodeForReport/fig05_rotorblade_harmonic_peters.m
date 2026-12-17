@@ -148,7 +148,7 @@ for ig = 1:numel(gamma_values)
             'FontSize', fs, 'Interpreter', 'latex');
     end
     xlabel('Advance ratio $\mu$', 'FontSize', fs, 'Interpreter', 'latex');
-    ylabel('Modal participation $\phi$', 'FontSize', fs, 'Interpreter', 'latex');
+    ylabel('Modal participation $\phi_m$', 'FontSize', fs, 'Interpreter', 'latex');
 
     for i = 1:numel(m_range)
         % Insert NaN to break the curve where the participation jumps
