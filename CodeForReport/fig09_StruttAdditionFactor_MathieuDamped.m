@@ -14,9 +14,10 @@
 % Replaces the computations of Strutt_Hill_Mathieu_Arnold.m.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 clc; clear; close all;
-addpath(fullfile(fileparts(mfilename('fullpath')), '..'));
+addpath(fileparts(mfilename('fullpath')));   % folder with FloquetSystem.m and floquetSweep.m
 
 % --- Parameters ---
+loadMat  = 1;              % mat-file laden, wenn Ergebnisse mit gleichem D vorhanden
 D        = 0.01;           % damping
 SW       = 0.1;            % step width of the grid
 nuMax    = 9;              % upper bound for nu_0^2 and nu_C^2
@@ -27,29 +28,55 @@ fDir = fullfile('figureFolder', 'figureFolder_FloquetSystem');
 dDir = fullfile('dataFolder',   'dataFolder_FloquetSystem');
 if ~isfolder(fDir), mkdir(fDir); end
 if ~isfolder(dDir), mkdir(dDir); end
-baseName = strrep(sprintf('StruttAdditionFactor_MathieuDamped_D%1.0e_SW%1.0e', D, SW), '.', 'p');
+baseName = strrep(sprintf('StruttAdditionFactor_MathieuDamped_D%g_SW%g_max%g', D, SW, nuMax), '.', 'p');
+matFile  = fullfile(dDir, [baseName, '.mat']);
 
 % =====================================================================
-% 1) Strutt chart: stability over the (nu_0^2, nu_C^2) grid
+% 1) Load existing results (same D, SW, nuMax) or compute them
 % =====================================================================
-nuVals = 0:SW:nuMax;
-if doStrutt
-    optsMap = struct('dense', false);           % monodromy matrix only
-    stable  = false(numel(nuVals));             % rows: nu_C^2, columns: nu_0^2
-    for i0 = 1:numel(nuVals)
-        for iC = 1:numel(nuVals)
-            S = FloquetSystem.mathieuDamped(nuVals(i0), nuVals(iC), D, 1, optsMap);
-            [~, mu] = S.exponents();
-            stable(iC, i0) = max(abs(mu)) < 1;
-        end
+nuVals  = 0:SW:nuMax;
+haveMat = false;
+if loadMat == 1 && isfile(matFile)
+    L = load(matFile);
+    haveMat = all(isfield(L, {'res', 'D', 'SW', 'nuMax', 'stable'})) ...
+        && L.D == D && L.SW == SW && L.nuMax == nuMax ...
+        && all(isfield(L.res, {'m_winding', 'm_hill', 'ReHill'})) ...
+        && (~doStrutt || ~isempty(L.stable));
+    if haveMat
+        res    = L.res;
+        stable = L.stable;
+        fprintf('Loaded results from %s\n', matFile);
+    else
+        fprintf('%s does not match the current parameters, recomputing.\n', matFile);
     end
-    [NU0, NUC] = meshgrid(nuVals, nuVals);
 end
 
-% =====================================================================
-% 2) Diagonal sweep: exponents and addition factor
-% =====================================================================
-res = floquetSweep(@(nu) FloquetSystem.mathieuDamped(nu, nu, D), nuVals, {'winding', 'hill'});
+if ~haveMat
+    % --- Strutt chart: stability over the (nu_0^2, nu_C^2) grid ---
+    stable = [];
+    if doStrutt
+        optsMap = struct('dense', false);       % monodromy matrix only
+        stable  = false(numel(nuVals));         % rows: nu_C^2, columns: nu_0^2
+        for i0 = 1:numel(nuVals)
+            for iC = 1:numel(nuVals)
+                S = FloquetSystem.mathieuDamped(nuVals(i0), nuVals(iC), D, 1, optsMap);
+                [~, mu] = S.exponents();
+                stable(iC, i0) = max(abs(mu)) < 1;
+            end
+        end
+    end
+
+    % --- Diagonal sweep: exponents and addition factor ---
+    res = floquetSweep(@(nu) FloquetSystem.mathieuDamped(nu, nu, D), nuVals, {'winding', 'hill'});
+
+    save(matFile, 'res', 'stable', 'D', 'SW', 'nuMax');
+    try
+        writetable(struct2table(res), fullfile(dDir, [baseName, '.xlsx']));
+    catch ME
+        warning('Excel export skipped: %s', ME.message);
+    end
+end
+[NU0, NUC] = meshgrid(nuVals, nuVals);
 
 fprintf('Points: %d | m_winding ~= m_bubble: %d | m_hill ~= m_bubble: %d | max|Re - ReHill|: %.2e\n', ...
     numel(res.param), sum(res.m_winding ~= res.m_bubble), sum(res.m_hill ~= res.m_bubble), ...
@@ -64,7 +91,7 @@ x  = res.param;
 
 hf = figure('Position', [10 10 600 700]);
 h(1) = subplot(3, 1, 1);
-if doStrutt
+if ~isempty(stable)
     scatter(NU0(stable), NUC(stable), 5, 'filled');
 end
 title('Strutt Chart for $\ddot{\phi} + 2D \dot{\phi} + (\nu^2_0 + \nu^2_C \cos(\psi))\phi = 0$', ...
@@ -112,13 +139,3 @@ xlabel('Parameter $\nu_0^2$ $[-]$', 'Interpreter', 'latex', 'FontSize', fs+2);
 legend('classical construction (bubble counting)', 'rotation number', 'Hill matrix', ...
     'Interpreter', 'latex', 'FontSize', fs+2, 'Location', 'southeast');
 print(hf2, fullfile(fDir, [baseName, '_AdditionFactor']), '-dpng', '-r300');
-
-% =====================================================================
-% 5) Export
-% =====================================================================
-save(fullfile(dDir, [baseName, '.mat']), 'res', 'D', 'SW');
-try
-    writetable(struct2table(res), fullfile(dDir, [baseName, '.xlsx']));
-catch ME
-    warning('Excel export skipped: %s', ME.message);
-end

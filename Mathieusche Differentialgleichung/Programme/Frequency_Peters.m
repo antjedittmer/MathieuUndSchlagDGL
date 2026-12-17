@@ -24,8 +24,7 @@ if ~isdir(dDir) %#ok<ISDIR>
 end
 
 % Plotting style selection
-K = 'ColoredLines';
-% K = 'BlackLines';
+K = 'ColoredLines'; %K = 'BlackLines';
 useK = strcmp(K,'BlackLines');
 
 if strcmp(version('-release'), '2023a')
@@ -37,11 +36,13 @@ end
 color_map = lines;
 color_map = [0*ones(1,3); color_map(1:7,:);0.5*ones(1,3)];
 
-titleOff = 0;
+titleOff = 1;
 fs = 16; % Font size for plots
 fs1 = 14;
 line_style = '-';
 lw = 1.5;
+mPl = 0.8;
+w_values = 0.3; %[0.3, 0.5, 0.7];
 
 % -----------------------------------------------------------------------
 % --- Parameters and Initialization ---
@@ -49,7 +50,7 @@ lw = 1.5;
 Omega = 1;       % Fundamental frequency (Omega = 1 rad/s)
 T = 2*pi/Omega; % Period
 % Outer loop for different unperturbed frequencies (w)
-w_values = 0.3; %[0.3, 0.5, 0.7];
+
 for w = w_values
     w_sq = w^2;
     % --- Basis Frequency omega0 Calculation (Peters' Convention) ---
@@ -169,7 +170,7 @@ for w = w_values
     % --- Plotting (Original Code Continues) ---
     % -----------------------------------------------------------------------
     aFig = figure;
-    aFig.Position = [pos0(1:2), pos0(3), pos0(4)];
+    aFig.Position = [pos0(1:2), pos0(3), pos0(4)*mPl];
     
     hold on;
     ode_str = '$\ddot{x}(t) + (w^2 + \epsilon\sin(\Omega t)) x(t) = 0$';
@@ -215,6 +216,7 @@ for w = w_values
 
     % --- Branch Label Annotations (Original Code) ---
     hold on;
+    negY = 0.1;
     text(0.02, 0.08 + 0.05, '[+0]', 'FontSize', fs1 , 'Interpreter', 'latex');
     text(0.02, 0.55-0.05, '[-1]', 'FontSize', fs1 , 'Interpreter', 'latex');
     text(0.02, 1.08+ 0.05, '[+1]', 'FontSize', fs1 , 'Interpreter', 'latex');
@@ -223,10 +225,10 @@ for w = w_values
     text(0.02, 2.55-0.05, '[-3]', 'FontSize', fs1 , 'Interpreter', 'latex');
     text(0.02, 3.08+ 0.05, '[+3]', 'FontSize', fs1 , 'Interpreter', 'latex');
     text(0.02, 3.55-0.05, '[-4]', 'FontSize', fs1 , 'Interpreter', 'latex');
-    text(1.2, 0.35, '[-1/+0]', 'FontSize', fs1 , 'Interpreter', 'latex');
-    text(1.2, 1.35, '[-2/+1]', 'FontSize', fs1 , 'Interpreter', 'latex');
-    text(1.2, 2.35, '[-3/+2]', 'FontSize', fs1 , 'Interpreter', 'latex');
-    text(1.2, 3.35, '[-4/+3]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(1.2, 0.35 -  negY, '[-1/+0]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(1.2, 1.35-  negY, '[-2/+1]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(1.2, 2.35-  negY, '[-3/+2]', 'FontSize', fs1 , 'Interpreter', 'latex');
+    text(1.2, 3.35-  negY, '[-4/+3]', 'FontSize', fs1 , 'Interpreter', 'latex');
     if abs(w - 0.3) < 0.001
         text(4.0, 0.20, '[+0]', 'FontSize', fs1 , 'Interpreter', 'latex');
         text(4.0, 1.20, '[-1/+1]', 'FontSize', fs1 , 'Interpreter', 'latex');
