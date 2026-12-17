@@ -156,7 +156,7 @@ for iw = 1:numel(w_values)
             'FontSize', fs, 'Interpreter', 'latex');
     end
     xlabel('Amplification factor $\epsilon$', 'FontSize', fs, 'Interpreter', 'latex');
-    ylabel('Modal Participation $\phi$', 'FontSize', fs, 'Interpreter', 'latex');
+    ylabel('Modal participation $\phi$', 'FontSize', fs, 'Interpreter', 'latex');
 
     for i = 1:numel(m_range)
         m = m_range(i);

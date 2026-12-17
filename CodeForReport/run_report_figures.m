@@ -24,4 +24,8 @@ hFig = fig04_rotorblade_flapping_peters(noFig,figDirStr);
 noFig = hFig(end).Number + 1;
 
 % Fig. 5: Harmonic participation after Peters, rotor blade flapping, p = 1, gamma = 12
-hFig = fig05_rotorblade_harmonic_peters(noFig,figDirStr); %#ok<NASGU>
+hFig = fig05_rotorblade_harmonic_peters(noFig,figDirStr);
+noFig = hFig(end).Number + 1;
+
+% Figs. 6-8: Damped Mathieu equation, Peters vs. classical construction (4 figures: 6, 7a, 7b, 8)
+hFig = fig06_compare_char_exp_mathieu_damped(noFig,figDirStr); %#ok<NASGU>
