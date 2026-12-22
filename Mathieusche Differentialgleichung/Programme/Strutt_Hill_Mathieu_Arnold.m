@@ -16,7 +16,7 @@ clc; clear; close all;
 
 % --- Setup and Parameters ---
 
-loadMat = 0; % Load mat-file if results with the same D are already available
+loadMat = 1; % Load mat-file if results with the same D are already available
 SW = 0.1;    % Step width for nu_0^2 and nu_C^2 sweep
 unt0 = 0;    % Lower bound for nu_0^2 (x-axis)
 untC = 0;    % Lower bound for nu_C^2 (y-axis)
@@ -141,7 +141,7 @@ for dIdx = 1:length(DVec)
                     isBubble = abs(Eig_Re(1) - Eig_Re(2)) > tolBub;
 
                     % 1) Winding number of the transition matrix over nPer periods
-                    m_direct = winding_m(solPath, Monodromie, nPer, isBubble);
+                    m_direct = winding_m(solPath, nPer, isBubble);
 
                     % 2) m_direct inside bubbles, locked outside
                     if oidx == 1 || isBubble
@@ -313,11 +313,14 @@ M       = reshape(sol_raw(end, :), 2, 2);
 solPath = sol_raw;
 end
 
-function [m, halfTurns] = winding_m(solPath, M, nPer, isBubble)
+function [m, halfTurns] = winding_m(solPath, nPer, isBubble)
 % Winding number of Phi(t)*v in the (phi, phi_dot) plane over nPer periods,
 % v renormalised after each period. halfTurns = half-turns per period (= 2*omega/Omega).
 % m = floor(halfTurns)/2 outside bubbles, round(halfTurns)/2 inside bubbles
 % (inside a bubble the rotation number is locked exactly at k/2).
+% solPath: transition matrix Phi(t)(:)' on [0,T]; its last row is the
+% monodromy matrix M = Phi(T), which gives the start vector of the next period.
+M   = reshape(solPath(end,:), 2, 2);
 v   = [1; 0];
 tot = 0;
 for k = 1:nPer

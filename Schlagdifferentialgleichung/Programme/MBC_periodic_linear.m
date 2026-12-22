@@ -16,6 +16,10 @@ d2 = 0.338;
 ebeta = 0.15;
 nu0 = 1.117;
 
+% d2 = (xpe^2 - xpa^2)/2;   % see-saw 1/2, hinged 0.449, hingeless 0.342
+% d3 = (xpe^3 - xpa^3)/3;   % see-saw 1/3, hinged 0.286, hingeless 0.190 (Table 3.7)
+% d4 = (xpe^4 - xpa^4)/4;   % see-saw 1/4, hinged 0.204, hingeless 0.119 (Table 3.7)
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Advance-ratio settings
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
